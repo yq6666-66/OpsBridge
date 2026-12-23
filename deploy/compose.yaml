@@ -1,0 +1,28 @@
+name: opsbridge
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: opsbridge
+      MYSQL_USER: opsbridge
+      MYSQL_PASSWORD: ${OPS_DB_PASSWORD:?Set OPS_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${OPS_ROOT_PASSWORD:?Set OPS_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:${OPS_DB_PORT:-13386}:3306"
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -uopsbridge opsbridge -e 'select 1'"]
+      interval: 4s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - "127.0.0.1:${OPS_REDIS_PORT:-16386}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 4s
+      retries: 10
+volumes:
+  mysql:

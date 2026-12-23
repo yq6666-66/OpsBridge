@@ -1,0 +1,44 @@
+param([switch]$Rebuild, [int]$Port=18080)
+$ErrorActionPreference='Stop'
+$homeDir=Join-Path $env:LOCALAPPDATA 'OpsBridge'
+if(Test-Path (Join-Path $homeDir 'jdk/bin/java.exe')){
+    $env:JAVA_HOME=Join-Path $homeDir 'jdk'
+    $env:Path="$env:JAVA_HOME\bin;$env:Path"
+}
+function Invoke-OpsCommand {
+    param([string]$Program, [string[]]$Arguments)
+    & $Program @Arguments
+    if($LASTEXITCODE -ne 0){throw "$Program failed ($LASTEXITCODE)"}
+}
+Push-Location (Join-Path $PSScriptRoot '..')
+try {
+    if(!(Test-Path deploy/.env)){
+        $config=Join-Path $PWD 'deploy/.env'
+        [IO.File]::WriteAllLines($config,@("OPS_DB_PASSWORD=$([Guid]::NewGuid().ToString('N'))","OPS_ROOT_PASSWORD=$([Guid]::NewGuid().ToString('N'))"))
+    }
+    $env:OPS_DB_PASSWORD=((Get-Content deploy/.env | Where-Object {$_ -match '^OPS_DB_PASSWORD='}) -split '=',2)[1]
+    if(!$env:OPS_DB_PASSWORD){throw 'Missing OPS_DB_PASSWORD'}
+    Invoke-OpsCommand docker @('compose','-f','deploy/compose.yaml','up','-d','--wait')
+    $jar='server/target/opsbridge-1.0.0-SNAPSHOT.jar'
+    if($Rebuild -or !(Test-Path $jar)){
+        Push-Location web
+        try {
+            Invoke-OpsCommand pnpm.cmd @('install','--frozen-lockfile')
+            Invoke-OpsCommand pnpm.cmd @('build')
+        } finally {Pop-Location}
+        Push-Location server
+        try {Invoke-OpsCommand .\mvnw.cmd @('-B','-ntp','-Pwith-web','clean','package')}
+        finally {Pop-Location}
+    }
+    @'
+CREATE DATABASE IF NOT EXISTS opsbridge_local CHARACTER SET utf8mb4;
+GRANT ALL PRIVILEGES ON opsbridge_local.* TO 'opsbridge'@'%';
+'@ | docker compose -f deploy/compose.yaml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'
+    if($LASTEXITCODE){ throw 'Unable to prepare the isolated local demo database' }
+    $env:OPS_DATABASE='opsbridge_local'
+    $env:OPS_SEED='true'
+    $env:OPS_DEMO='true'
+    $env:OPS_PORT="$Port"
+    Write-Host "OpsBridge local demo: http://127.0.0.1:$Port/"
+    Invoke-OpsCommand java @('-Xmx512m','-jar',$jar)
+} finally {Pop-Location}
