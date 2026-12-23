@@ -1,0 +1,5 @@
+user bridge
+topic read opsbridge/demo/points/+/readings
+
+user simulator
+topic write opsbridge/demo/points/+/readings

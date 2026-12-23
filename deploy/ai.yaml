@@ -1,0 +1,10 @@
+name: opsbridge-ai
+services:
+  ollama:
+    image: ollama/ollama:0.12.6
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - models:/root/.ollama
+volumes:
+  models:

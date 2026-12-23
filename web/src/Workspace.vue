@@ -8,6 +8,10 @@ import ActionDialog from './ActionDialog.vue'
 import NewEmployee from './NewEmployee.vue'
 
 const s=useOps(),route=useRoute(),router=useRouter()
+const Enterprise=defineAsyncComponent(()=>import('./Enterprise.vue'))
+const Knowledge=defineAsyncComponent(()=>import('./Knowledge.vue'))
+const Monitoring=defineAsyncComponent(()=>import('./Monitoring.vue'))
+const StockPlus=defineAsyncComponent(()=>import('./StockPlus.vue'))
 const Imports=defineAsyncComponent(()=>import('./Imports.vue'))
 const page=computed(()=>String(route.params.page||'home'))
 const id=computed(()=>String(route.params.id||''))
@@ -29,10 +33,12 @@ const accepts=(label:string)=>!filter.value||filter.value===label
 const openOrder=(id:number)=>router.push('/orders/'+id)
 const canReport=computed(()=>['PATROL','CHIEF'].includes(s.role))
 const actionMap:Record<string,string[]>={
- 待审核:['退回补充','审核通过'],待派单:['派单'],待补充:['重新提交'],待接单:['接单'],
+ 待复审:['复审退回','复审通过'],待审核:['退回补充','审核通过'],待派单:['派单'],待补充:['重新提交'],待接单:['接单'],
  已接单:['开始维修'],待开工:['开始维修'],维修中:['申请领料','提交完工'],待验收:['退回返修','验收通过']
 }
 function actions(o:Order):string[]{
+ if(s.role==='CHIEF'&&o.orderType==='MAINT'&&o.status==='待审核')return ['审核通过']
+ if(s.role==='LEAD'&&o.status==='待复审')return actionMap['待复审']||[]
  const me=s.user?.username
  if(s.role==='CHIEF'&&o.status==='待接单')return ['改派']
  const allowed=(o.status==='待审核'&&s.role==='CHIEF'&&o.reporter!==me)
@@ -54,11 +60,11 @@ const tasks=computed(()=>s.db.tasks.filter(t=>t.status==='待巡检'))
 const picks=computed(()=>s.db.pickings.filter(p=>pickActions(p).some(a=>a!=='撤回')))
 const latest=computed(()=>[...s.db.inbox].sort((a,b)=>b.id-a.id))
 const counters=computed(()=>[
- {name:'待办工单',n:needs.value.length,icon:ClipboardList,url:'/orders',show:['CHIEF','TECH','QA','PATROL'].includes(s.role),color:'blue'},
+ {name:'待办工单',n:needs.value.length,icon:ClipboardList,url:'/orders',show:['CHIEF','TECH','QA','PATROL','LEAD'].includes(s.role),color:'blue'},
  {name:'待巡检任务',n:tasks.value.length,icon:ClipboardCheck,url:'/tasks',show:['CHIEF','PATROL'].includes(s.role),color:'warn'},
  {name:'领料待处理',n:picks.value.length,icon:Boxes,url:'/picks',show:['CHIEF','STORE'].includes(s.role),color:'ok'},
  {name:'备件预警',n:s.db.stock.filter(b=>b.qty<=b.threshold).length,icon:Boxes,url:'/stock',show:['STORE','ADMIN'].includes(s.role),color:'bad'},
- {name:'在册设备',n:s.db.devices.length,icon:Package,url:'/devices',show:!['CHIEF'].includes(s.role),color:'blue'},
+ {name:'在册设备',n:s.db.devices.length,icon:Package,url:'/devices',show:!['CHIEF','SUMMARY','IMPLEMENTER'].includes(s.role),color:'blue'},
  {name:'未读消息',n:s.unread,icon:Bell,url:'/inbox',show:true,color:'violet'}
 ].filter(c=>c.show))
 const shortcuts=computed(()=>[
@@ -69,7 +75,7 @@ const shortcuts=computed(()=>[
  {name:'维修工单',icon:ClipboardList,show:s.role==='TECH',run:()=>router.push('/orders')},
  {name:'新增入库',icon:Boxes,show:s.role==='STORE',run:()=>act.value?.open('新增入库')},
  {name:'库存流水',icon:ListChecks,show:s.role==='STORE',run:()=>{router.push('/stock').then(()=>ledger.value=true)}},
- {name:'导入导出',icon:FileSpreadsheet,show:s.role==='ADMIN',run:()=>router.push('/imports')},
+ {name:'导入导出',icon:FileSpreadsheet,show:['ADMIN','IMPLEMENTER'].includes(s.role),run:()=>router.push('/imports')},
  {name:'员工账号',icon:Users,show:s.role==='ADMIN',run:()=>router.push('/users')},
  {name:'故障分类',icon:ListChecks,show:s.role==='ADMIN',run:()=>router.push('/dict')},
  {name:'设备台账',icon:MonitorCog,show:true,run:()=>router.push('/devices')},
@@ -142,6 +148,10 @@ async function toggle(u:{enabled:boolean,name:string,username?:string}){
   </div>
  </div>
 </div>
+<Monitoring v-else-if="['screen','monitor','map'].includes(page)"/>
+<Enterprise v-else-if="['scope','assets','integration'].includes(page)"/>
+<Knowledge v-else-if="page==='assistant'"/>
+<StockPlus v-else-if="page==='materials'"/>
 <Imports v-else-if="page==='imports'"/>
 <template v-else>
  <button class="link back" v-if="id" @click="router.push('/'+page)"><ArrowLeft/>返回{{tabs[page]}}</button>
@@ -176,6 +186,7 @@ async function toggle(u:{enabled:boolean,name:string,username?:string}){
     <div class="details">
      <div><small>故障设备</small><RouterLink :to="'/devices/'+encodeURIComponent(current.deviceCode)">{{current.deviceCode}} {{s.device(current.deviceCode)?.name}}</RouterLink></div>
      <div><small>所在位置</small>{{s.device(current.deviceCode)?.area||'—'}}</div>
+     <div><small>审批轮次</small>第 {{current.reviewRound}} 轮 · {{current.priority}} <span v-if="current.estimate!=null">· 预计 {{current.estimate}} 元</span></div>
      <div><small>故障分类</small>{{current.category}}</div>
      <div><small>报修人</small>{{s.name(current.reporter)}}</div>
      <div><small>维修人员</small>{{s.name(current.assignee)}}</div>

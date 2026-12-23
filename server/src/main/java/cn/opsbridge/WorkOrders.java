@@ -8,7 +8,8 @@ import static cn.opsbridge.Db.*;
 @Service
 class WorkOrders {
     final Db db;
-    WorkOrders(Db db){this.db=db;}
+    private final org.springframework.beans.factory.ObjectProvider<StockService> stock;
+    WorkOrders(Db db,org.springframework.beans.factory.ObjectProvider<StockService> stock){this.db=db;this.stock=stock;}
 
     String assign(Map<String,Object> input,String role){
         String name=text(input,"assignee");
@@ -19,9 +20,10 @@ class WorkOrders {
     String schedule(String role,Map<String,Object> input){
         allow(role.equals("CHIEF"));
         String device=text(input,"deviceCode"), person=assign(input,"PATROL");
+        allow(db.allowed(person,device));
         String date=text(input,"period");
         try{LocalDate.parse(date);}catch(java.time.DateTimeException e){throw new IllegalArgumentException("请填写有效巡检日期");}
-        db.one("select code from device where code=? and status<>'停机' for update",device);
+        db.one("select code from device where code=? and status<>'停机' and lifecycle='已启用' for update",device);
         var prev=db.rows("select id,assignee from inspection_task where device_code=? and period=?",device,date);
         if(!prev.isEmpty()){
             require(person.equals(prev.getFirst().get("assignee")),"该设备本期已有任务");
@@ -29,6 +31,7 @@ class WorkOrders {
         }
         long id=db.insert("insert into inspection_task(device_code,period,assignee) values(?,?,?)",device,date,person);
         db.notify(person,"待巡检 · "+device+" · "+date,null,"TASK"+device+date);
+        db.run("update inbox set device_code=? where ref=?",device,"TASK"+device+date);
         return Long.toString(id);
     }
 
@@ -49,13 +52,17 @@ class WorkOrders {
         allow(role.equals("PATROL") || role.equals("CHIEF"));
         String code=text(input,"deviceCode"),category=text(input,"category");
         String desc=text(input,task==null?"description":"remark");
-        db.one("select code from device where code=?",code);
+        allow(db.allowed(actor,code));
+        db.one("select code from device where code=? and lifecycle='已启用' for update",code);
+        String priority=String.valueOf(input.getOrDefault("priority","普通"));
+        require(Set.of("普通","紧急").contains(priority),"优先级无效");
+        var estimate=StockAccounting.money(input.getOrDefault("estimate",0));
         require(!db.rows("select name from category where name=? and enabled=true for update",category).isEmpty(),"分类已停用");
         String no="WO-"+LocalDate.now(ZoneId.of("Asia/Shanghai")).toString().replace("-","")+"-"+UUID.randomUUID().toString().substring(0,8).toUpperCase();
-        long id=db.insert("insert into work_order(no,device_code,description,category,status,reporter,task_id) values(?,?,?,?,'待审核',?,?)",
-            no,code,desc,category,actor,task);
+        long id=db.insert("insert into work_order(no,device_code,description,category,status,reporter,task_id,priority,estimate) values(?,?,?,?,'待审核',?,?,?,?)",
+            no,code,desc,category,actor,task,priority,estimate);
         log(id,actor,task==null?"人工报修":"巡检报修",desc);
-        db.notify(supervisor(actor),"待审核 · "+no,id,"WO"+id);
+        db.notify(db.receiverFor("CHIEF",actor,code),"待审核 · "+no,id,"WO"+id);
         return no;
     }
 
@@ -70,6 +77,8 @@ class WorkOrders {
     String advance(String actor,String role,long id,Map<String,Object> input){
         var order=db.one("select * from work_order where id=? for update",id);
         require((int)order.get("version")==positive(input,"version"),"工单已更新，请刷新核对");
+        String device=order.get("device_code").toString();
+        allow(db.allowed(actor,device));
         String action=text(input,"action"),note=text(input,"note");
         String worker=(String)order.get("assignee"), reporter=(String)order.get("reporter");
         String status=(String)order.get("status"), next,recipient;
@@ -77,18 +86,36 @@ class WorkOrders {
             case "退回补充","审核通过" -> {
                 allow(role.equals("CHIEF") && !actor.equals(reporter));
                 require(status.equals("待审核"),"当前不可审核");
+                require(!reporter.equals("system")||action.equals("审核通过"),"计划保养请核对计划后审批");
                 next=action.equals("审核通过")?"待派单":"待补充";
                 recipient=next.equals("待补充")?reporter:actor;
+                if(action.equals("审核通过")){
+                    boolean extra="紧急".equals(order.get("priority")) || ((java.math.BigDecimal)order.get("estimate")).compareTo((java.math.BigDecimal)order.get("policy_limit"))>=0;
+                    db.run("update work_order set first_reviewer=? where id=?",actor,id);
+                    if(extra){ next="待复审";recipient=db.receiverFor("LEAD",actor,device);note+=" · 条件复审"; }
+                }
+            }
+            case "复审通过","复审退回" -> {
+                allow(role.equals("LEAD") && !actor.equals(reporter) && !actor.equals(order.get("first_reviewer")));
+                require(status.equals("待复审") && positive(input,"round")==((Number)order.get("review_round")).intValue(),"复审轮次或步骤已变化");
+                next=action.equals("复审通过")?"待派单":"待补充";
+                recipient=next.equals("待补充")?reporter:db.receiverFor("CHIEF",reporter,device);
+                note+=" · 第"+order.get("review_round")+"轮";
             }
             case "重新提交" -> {
                 allow(actor.equals(reporter));
                 require(status.equals("待补充"),"无需补充");
-                next="待审核"; recipient=supervisor(reporter);
+                String priority=String.valueOf(input.getOrDefault("priority",order.get("priority")));
+                require(Set.of("普通","紧急").contains(priority),"优先级无效");
+                db.run("update work_order set review_round=review_round+1,first_reviewer=null,priority=?,estimate=? where id=?",priority,StockAccounting.money(input.getOrDefault("estimate",order.get("estimate"))),id);
+                next="待审核"; recipient=db.receiverFor("CHIEF",reporter,device);
             }
             case "派单","改派" -> {
                 allow(role.equals("CHIEF"));
                 require(status.equals(action.equals("派单")?"待派单":"待接单"),"仅可派发已审核或尚未接单的工单");
+                db.one("select code from device where code=? and lifecycle='已启用' for update",device);
                 String target=assign(input,"TECH");
+                allow(db.allowed(target,device));
                 require(!target.equals(worker),"请改派其他维修员");
                 note=note+" · "+(worker==null?"":worker+" → ")+target;
                 worker=target; next="待接单";recipient=worker;
@@ -100,7 +127,8 @@ class WorkOrders {
                 next=switch(action){case "接单"->"已接单";case "开始维修"->"维修中";default->"待验收";};
                 if(next.equals("待验收")){
                     require(db.rows("select id from picking where order_id=? and status in ('待审批','待出库')",id).isEmpty(),"请先结清领料申请");
-                    recipient=db.receiver("QA",actor);
+                    require(!stock.getObject().pending(id),"请先结清退料申请");
+                    recipient=db.receiverFor("QA",actor,device);
                 }else recipient=worker;
             }
             case "验收通过","退回返修" -> {
@@ -112,8 +140,15 @@ class WorkOrders {
             default -> throw new IllegalArgumentException("未知工单操作");
         }
         db.run("update work_order set status=?,assignee=?,version=version+1 where id=?",next,worker,id);
+        switch(action){
+            case "接单" -> db.run("update work_order set accepted_at=coalesce(accepted_at,current_timestamp) where id=?",id);
+            case "提交完工" -> db.run("update work_order set submitted_at=current_timestamp where id=?",id);
+            case "验收通过" -> db.run("update work_order set resolved_at=current_timestamp where id=?",id);
+            case "退回返修" -> db.run("update work_order set submitted_at=null where id=?",id);
+        }
         log(id,actor,action,note);
         db.finish("WO"+id);
+        if(Set.of("接单","提交完工","验收通过").contains(action))db.finish("SLA"+id);
         if(!next.equals("已验收"))db.notify(recipient,next+" · "+order.get("no"),id,"WO"+id);
         return next;
     }

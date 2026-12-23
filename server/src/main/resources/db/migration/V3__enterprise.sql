@@ -1,0 +1,38 @@
+ALTER TABLE staff ADD COLUMN site_code varchar(24) NOT NULL DEFAULT 'MAIN';
+ALTER TABLE staff ADD COLUMN area_scope varchar(60) NOT NULL DEFAULT '*';
+ALTER TABLE staff ADD COLUMN warehouse_scope varchar(8) NOT NULL DEFAULT 'WH01';
+ALTER TABLE staff ADD COLUMN price_access boolean NOT NULL DEFAULT false;
+ALTER TABLE staff ADD COLUMN import_until timestamp NULL;
+ALTER TABLE staff ADD COLUMN extra_site varchar(24) NULL;
+UPDATE staff SET warehouse_scope='*' WHERE role_code IN ('CHIEF','STORE');
+UPDATE staff SET price_access=true WHERE role_code='STORE';
+ALTER TABLE device ADD COLUMN site_code varchar(24) NOT NULL DEFAULT 'MAIN';
+ALTER TABLE device ADD COLUMN lifecycle varchar(20) NOT NULL DEFAULT '已启用';
+ALTER TABLE device ADD COLUMN next_due date NULL;
+ALTER TABLE device ADD COLUMN cycle_days int NULL;
+ALTER TABLE work_order ADD COLUMN order_type varchar(16) NOT NULL DEFAULT 'FAULT';
+ALTER TABLE work_order ADD COLUMN priority varchar(16) NOT NULL DEFAULT '普通';
+ALTER TABLE work_order ADD COLUMN estimate decimal(14,2) NOT NULL DEFAULT 0;
+ALTER TABLE work_order ADD COLUMN review_round int NOT NULL DEFAULT 1;
+ALTER TABLE work_order ADD COLUMN first_reviewer varchar(50);
+ALTER TABLE work_order ADD COLUMN accepted_at timestamp NULL;
+ALTER TABLE work_order ADD COLUMN submitted_at timestamp NULL;
+ALTER TABLE work_order ADD COLUMN resolved_at timestamp NULL;
+ALTER TABLE work_order ADD COLUMN policy_limit decimal(14,2) NOT NULL DEFAULT 1000;
+UPDATE work_order SET accepted_at=(SELECT MIN(created_at) FROM order_event e WHERE e.order_id=work_order.id AND e.action='接单'),
+ submitted_at=(SELECT MAX(created_at) FROM order_event e WHERE e.order_id=work_order.id AND e.action='提交完工'),
+ resolved_at=(SELECT MAX(created_at) FROM order_event e WHERE e.order_id=work_order.id AND e.action='验收通过');
+ALTER TABLE inbox ADD COLUMN device_code varchar(50);
+UPDATE inbox SET device_code=(SELECT w.device_code FROM work_order w WHERE w.id=inbox.order_id) WHERE order_id IS NOT NULL;
+UPDATE inbox SET device_code=(SELECT t.device_code FROM inspection_task t WHERE CONCAT('TASK',t.device_code,t.period)=inbox.ref LIMIT 1) WHERE ref LIKE 'TASK%';
+CREATE TABLE issue_attempt(actor varchar(50),op_key varchar(80),picking_id bigint NOT NULL, state varchar(20) NOT NULL, request_id varchar(40),created_at timestamp DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(actor,op_key));
+CREATE TABLE config_revision(id bigint AUTO_INCREMENT PRIMARY KEY, kind varchar(50) NOT NULL,subject varchar(80),before_value varchar(500),after_value varchar(500),actor varchar(50) NOT NULL,changed_at timestamp DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE maintenance_run(device_code varchar(50),due_on date,order_id bigint NOT NULL UNIQUE,PRIMARY KEY(device_code,due_on));
+CREATE TABLE sla_signal(order_id bigint,stage varchar(30),recipient varchar(50),sent_at timestamp DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(order_id,stage));
+CREATE TABLE bridge_outbox(id bigint AUTO_INCREMENT PRIMARY KEY,target varchar(30),event_key varchar(90),payload varchar(1500),state varchar(20) DEFAULT '待发送',tries int DEFAULT 0,receipt varchar(60),created_at timestamp DEFAULT CURRENT_TIMESTAMP,UNIQUE(target,event_key));
+CREATE TABLE simulated_receipt(target varchar(30),event_key varchar(90),receipt varchar(60),received_at timestamp DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(target,event_key));
+CREATE TABLE connector_mode(target varchar(30) PRIMARY KEY,mode varchar(30));
+INSERT INTO connector_mode VALUES('ERP','正常'),('WECOM','正常');
+CREATE INDEX order_by_device ON work_order(device_code,status);
+CREATE INDEX issue_by_picking ON issue_attempt(picking_id);
+CREATE INDEX outbox_queue ON bridge_outbox(state,id);

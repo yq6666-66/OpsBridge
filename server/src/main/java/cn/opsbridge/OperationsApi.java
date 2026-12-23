@@ -18,8 +18,11 @@ class OperationsApi {
     final Inventory inventory;
     final ObjectMapper json;
     final DeviceMapper devices;
-    OperationsApi(Db db,WorkOrders orders,Inventory inventory,ObjectMapper json,DeviceMapper devices){
-        this.db=db;this.orders=orders;this.inventory=inventory;this.json=json;this.devices=devices;
+    final CatalogCache categories;
+    final org.springframework.transaction.support.TransactionTemplate tx;
+    OperationsApi(Db db,WorkOrders orders,Inventory inventory,ObjectMapper json,DeviceMapper devices,CatalogCache categories,org.springframework.transaction.PlatformTransactionManager tm){
+        tx=new org.springframework.transaction.support.TransactionTemplate(tm);
+        this.db=db;this.orders=orders;this.inventory=inventory;this.json=json;this.devices=devices;this.categories=categories;
     }
 
     private String role(String user){
@@ -32,26 +35,32 @@ class OperationsApi {
         String actor=a.getName(),role=role(actor);
         boolean manager=role.equals("CHIEF"),admin=role.equals("ADMIN");
         var out=new LinkedHashMap<String,Object>();
-        out.put("users",db.rows("select username,name,role_code as `role`,enabled,department from staff order by username"));
-        out.put("devices",devices.selectList(null).stream().sorted(Comparator.comparing(d->d.code)).toList());
-        out.put("categories",db.rows("select * from category order by name"));
-        out.put("tasks",db.rows("select id,device_code as deviceCode,assignee,period,status,remark from inspection_task where ?=1 or assignee=? order by id desc",manager?1:0,actor));
+        var scope=db.one("select site_code as site,area_scope as area,extra_site as extra from staff where username=?",actor);
+        out.put("scope",scope);
+        out.put("users",role.equals("SUMMARY")?List.of():db.rows("select username,name,role_code as `role`,enabled,department"+(admin?",site_code as site,area_scope as area,extra_site as extra,warehouse_scope as warehouse,price_access as price,import_until as importUntil":"")+" from staff where ?=1 or site_code=? order by username",admin?1:0,scope.get("site")));
+        out.put("devices",role.equals("SUMMARY")?List.of():devices.selectList(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<DeviceMapper.Device>()
+          .eq("site_code",scope.get("site")).eq(!"*".equals(scope.get("area")),"area",scope.get("area")).orderByAsc("code")));
+        out.put("categories",role.equals("SUMMARY")?List.of():categories.categories());
+        out.put("tasks",db.rows("select id,device_code as deviceCode,assignee,period,status,remark from inspection_task where (?=1 or assignee=?) and device_code in (select d.code from device d join staff s on s.site_code=d.site_code and (s.area_scope='*' or s.area_scope=d.area) where s.username=?) order by id desc",manager?1:0,actor,actor));
         String visibility=switch(role){
             case "TECH" -> "w.assignee=?";
             case "PATROL" -> "w.reporter=?";
-            case "STORE" -> "? is not null and exists(select 1 from picking p where p.order_id=w.id)";
-            case "CHIEF","QA" -> "? is not null";
+            case "STORE" -> db.warehouse(actor,"WH01")?"? is not null and exists(select 1 from picking p where p.order_id=w.id)":"? is null";
+            case "CHIEF","QA","LEAD" -> "? is not null";
             default -> "? is null";
         };
-        out.put("orders",db.rows("select w.id,w.no,w.device_code as deviceCode,w.description,w.category,w.status,w.reporter,w.assignee,w.version,w.created_at as createdAt from work_order w where "+visibility+" order by w.id desc",actor));
-        out.put("events",db.rows("select e.order_id as orderId,e.actor,e.action,e.note,e.created_at as createdAt from order_event e join work_order w on w.id=e.order_id where "+visibility+" order by e.id",actor));
-        boolean materials=!role.equals("PATROL");
+        visibility="("+visibility+") and exists(select 1 from device d join staff s on d.site_code=s.site_code and (s.area_scope='*' or s.area_scope=d.area) where d.code=w.device_code and s.username=?)";
+        out.put("orders",db.rows("select w.priority,w.order_type as orderType,w.review_round as reviewRound,w.first_reviewer as reviewer,"+
+          (manager||role.equals("LEAD")||role.equals("PATROL")?"w.estimate,":"")+"w.id,w.no,w.device_code as deviceCode,w.description,w.category,w.status,w.reporter,w.assignee,w.version,w.created_at as createdAt from work_order w where "+visibility+" order by w.id desc",actor,actor));
+        out.put("events",db.rows("select e.order_id as orderId,e.actor,e.action,e.note,e.created_at as createdAt from order_event e join work_order w on w.id=e.order_id where "+visibility+" order by e.id",actor,actor));
+        boolean materials=db.warehouse(actor,"WH01") && Set.of("TECH","CHIEF","STORE","ADMIN").contains(role);
         out.put("parts",materials?db.rows("select * from part order by code"):List.of());
         out.put("stock",materials?db.rows("select part_code as partCode,bin,qty,threshold from stock order by part_code,bin"):List.of());
-        boolean prices=role.equals("STORE")||manager||admin;
+        boolean prices=materials && db.canPrice(actor);
+        out.put("priceAccess",prices);
         out.put("ledger",prices?db.rows("select voucher,part_code as partCode,bin,delta,price,kind,actor,created_at as createdAt from stock_ledger order by id desc"):List.of());
-        var picks=db.rows("select p.id,p.order_id as orderId,p.status,p.issue_no as issueNo from picking p join work_order w on w.id=p.order_id where "+visibility+" order by p.id desc",actor);
-        var items=db.rows("select i.picking_id as pickingId,i.part_code as partCode,i.bin,i.qty from picking_item i join picking p on p.id=i.picking_id join work_order w on w.id=p.order_id where "+visibility+" order by i.part_code,i.bin",actor)
+        var picks=!db.warehouse(actor,"WH01")?new ArrayList<Map<String,Object>>():db.rows("select p.id,p.order_id as orderId,p.status,p.issue_no as issueNo from picking p join work_order w on w.id=p.order_id where "+visibility+" order by p.id desc",actor,actor);
+        var items=db.rows("select i.picking_id as pickingId,i.part_code as partCode,i.bin,i.qty from picking_item i join picking p on p.id=i.picking_id join work_order w on w.id=p.order_id where "+visibility+" order by i.part_code,i.bin",actor,actor)
             .stream().collect(java.util.stream.Collectors.groupingBy(i->i.get("pickingId")));
         for(var p:picks){
             var lines=items.get(p.get("id"));
@@ -59,36 +68,61 @@ class OperationsApi {
             p.put("items",lines);
         }
         out.put("pickings",picks);
-        out.put("inbox",db.rows("select id,title,order_id as orderId,done,seen,created_at as createdAt from inbox where username=? order by id desc",actor));
+        out.put("inbox",inbox(a));
         out.put("audit",admin?db.rows("select actor,request_id as requestId,route,status,created_at as createdAt from audit_log order by id desc limit 100"):List.of());
         return out;
     }
 
     @GetMapping("/inbox")
-    Object inbox(Authentication a){return db.rows("select id,title,order_id as orderId,seen,done from inbox where username=? order by id desc",a.getName());}
+    Object inbox(Authentication a){return db.rows("""
+            select id,title,order_id as orderId,seen,done,created_at as createdAt from inbox i where username=?
+            and (device_code is null and order_id is null and ref not like 'TASK%' or exists(
+              select 1 from device d join staff s on d.site_code=s.site_code and (s.area_scope='*' or s.area_scope=d.area)
+              where s.username=i.username and d.code=coalesce(i.device_code,(select w.device_code from work_order w where w.id=i.order_id))))
+            order by id desc""",a.getName());}
 
     @GetMapping("/pickings/{id}/issue-result")
-    Object result(Authentication a,@PathVariable long id){
+    Object result(Authentication a,@PathVariable long id,@RequestHeader(value="Idempotency-Key",required=false) String key){
         allow(Set.of("CHIEF","STORE").contains(role(a.getName())));
-        var p=db.one("select status,issue_no from picking where id=?",id);
+        allow(db.warehouse(a.getName(),"WH01"));
+        var p=db.one("select p.status,p.issue_no,w.device_code from picking p join work_order w on w.id=p.order_id where p.id=?",id);
+        allow(db.allowed(a.getName(),(String)p.get("device_code")));
         if(p.get("issue_no")!=null)return Map.of("resultState","ISSUED","issueNo",p.get("issue_no"));
+        if(key!=null&&!db.rows("select 1 from issue_attempt where actor=? and op_key=? and picking_id=? and state='ROLLED_BACK'",a.getName(),key,id).isEmpty())return Map.of("resultState","NOT_ISSUED");
         return Map.of("resultState",Set.of("已撤回","已驳回").contains(p.get("status"))?"NOT_ISSUED":"UNRESOLVED");
     }
 
     @PostMapping({"/inspection-tasks","/inspection-tasks/{id}/results","/work-orders","/work-orders/{id}/actions",
         "/pickings","/pickings/{id}/actions","/receipts","/inbox/{id}/read","/categories","/users/{id}"})
-    @Transactional
     Map<String,String> write(Authentication a,HttpServletRequest req,@RequestBody Map<String,Object> input,
             @RequestHeader("Idempotency-Key") String key,@PathVariable(required=false) String id) throws Exception {
-        String actor=a.getName(),role=role(actor),route=req.getRequestURI();
+        String actor=a.getName(),route=req.getRequestURI();
+        String role=role(actor);
+        boolean issue=route.startsWith("/api/v1/pickings/") && "出库".equals(input.get("action")) && role.equals("STORE");
+        if(issue)allow(db.warehouse(actor,"WH01"));
+
         require(key.matches("[a-zA-Z0-9_.:-]{1,80}"),"操作标识无效");
         String canonical=route+"\n"+json.writeValueAsString(new TreeMap<>(input));
         String signature=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8)));
+        try{
+          return tx.execute(status->{
+        String device=switch(route.split("/")[3]){
+            case "inspection-tasks" -> id==null?text(input,"deviceCode"):(String)db.one("select device_code from inspection_task where id=?",Long.parseLong(id)).get("device_code");
+            case "work-orders" -> id==null?text(input,"deviceCode"):(String)db.one("select device_code from work_order where id=?",Long.parseLong(id)).get("device_code");
+            case "pickings" -> {
+                allow(db.warehouse(actor,"WH01"));
+                yield (String)(id==null?db.one("select device_code from work_order where id=?",positive(input,"orderId")):db.one("select w.device_code from picking p join work_order w on w.id=p.order_id where p.id=?",Long.parseLong(id))).get("device_code");
+            }
+            case "receipts" -> {allow(db.warehouse(actor,input.containsKey("warehouse")?text(input,"warehouse"):"WH01"));yield null;}
+            default -> null;
+        };
+        if(device!=null)allow(db.allowed(actor,device));
         db.run("insert into operation_log(actor,op_key,signature,route,request_id) values(?,?,?,?,?) on duplicate key update op_key=op_key",
             actor,key,signature,route,req.getAttribute("requestId"));
         var prior=db.one("select signature,result_text from operation_log where actor=? and op_key=? for update",actor,key);
         require(signature.equals(prior.get("signature")),"操作标识已用于不同内容，请核对原单");
         if(prior.get("result_text")!=null)return Map.of("result",prior.get("result_text").toString());
+        if(issue)require(db.rows("select 1 from issue_attempt where actor=? and op_key=?",actor,key).isEmpty(),"原操作已回滚，请使用新操作标识");
         String result=switch(route.split("/")[3]){
             case "inspection-tasks" -> id==null?orders.schedule(role,input):orders.inspect(actor,role,Long.parseLong(id),input);
             case "work-orders" -> id==null?orders.report(actor,role,input,null):orders.advance(actor,role,Long.parseLong(id),input);
@@ -98,6 +132,8 @@ class OperationsApi {
                 allow(role.equals("ADMIN"));
                 String name=text(input,"name");
                 require(name.length()<=50 && input.get("enabled") instanceof Boolean,"分类无效");
+                var before=db.rows("select enabled from category where name=?",name);
+                db.run("insert into config_revision(kind,subject,before_value,after_value,actor) values('故障分类',?,?,?,?)",name,before.toString(),input.get("enabled").toString(),actor);
                 db.run("insert into category values(?,?) on duplicate key update enabled=?",name,input.get("enabled"),input.get("enabled"));
                 yield name;
             }
@@ -116,5 +152,11 @@ class OperationsApi {
         };
         db.run("update operation_log set result_text=? where actor=? and op_key=?",result,actor,key);
         return Map.of("result",result);
+          });
+        }catch(org.springframework.web.server.ResponseStatusException failure){
+            if(issue && failure.getStatusCode().value()==409 && failure.getReason()!=null && failure.getReason().startsWith("库存不足"))
+                db.run("insert into issue_attempt(actor,op_key,picking_id,state,request_id) values(?,?,?,'ROLLED_BACK',?) on duplicate key update state=state",actor,key,Long.parseLong(id),req.getAttribute("requestId"));
+            throw failure;
+        }
     }
 }

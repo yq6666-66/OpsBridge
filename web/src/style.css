@@ -39,7 +39,7 @@ aside{position:fixed;inset:0 auto 0 0;z-index:21;width:216px;background:var(--na
 .brand{font-size:23px;gap:9px;letter-spacing:-.5px;color:white;font-weight:650}
 .brand svg{width:36px;height:36px;stroke-width:4.4}
 .brandRow{min-height:65px;padding:0 6px;border-bottom:1px solid #2d415b}
-nav{flex:1}
+nav{flex:1;overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#47637d transparent}
 nav section{margin:22px 0 30px}
 aside small{font-weight:500;font-size:12px;color:#adc2dc}
 nav small{margin:0 12px 11px}
@@ -142,7 +142,7 @@ table{border-collapse:collapse;min-width:640px;width:100%;text-align:left}
 th,td{padding:12px;border-bottom:1px solid var(--rule);max-width:210px}
 th{background:#f3f6fa;color:var(--muted)}
 .splash{background:var(--navy);min-height:100dvh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;color:white;padding:24px}
-.auth{max-width:460px;width:100%;padding:28px 32px;background:white;color:var(--ink);border-radius:16px}
+.auth{max-height:96dvh;overflow:auto;max-width:460px;width:100%;padding:28px 32px;background:white;color:var(--ink);border-radius:16px}
 .auth .brand{color:var(--ink);margin-bottom:22px}
 .auth form{margin-top:16px}
 .auth small{margin-top:18px}

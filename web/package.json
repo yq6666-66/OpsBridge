@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@lucide/vue": "^1.95.0",
+    "echarts": "^6.1.0",
     "element-plus": "^2.14.10",
     "jsqr": "^1.4.0",
     "pinia": "^3.0.4",

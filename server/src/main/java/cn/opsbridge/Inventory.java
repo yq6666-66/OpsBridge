@@ -4,35 +4,40 @@ import java.math.BigDecimal;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import static cn.opsbridge.Db.*;
+import static cn.opsbridge.StockAccounting.*;
 
 @Service
 class Inventory {
     final Db db;
     final WorkOrders orders;
-    Inventory(Db db,WorkOrders orders){this.db=db;this.orders=orders;}
-
-    private String number(String prefix){return prefix+"-"+UUID.randomUUID().toString().substring(0,12).toUpperCase();}
+    final StockAccounting accounts;
+    Inventory(Db db,WorkOrders orders,StockAccounting accounts){
+        this.db=db;this.orders=orders;this.accounts=accounts;
+    }
 
     String receipt(String actor,String role,Map<String,Object> data){
-        allow(role.equals("STORE"));
-        String part=text(data,"partCode"),bin=text(data,"bin");
-        require(Set.of("A01","A02","B01").contains(bin),"请选择有效库位");
+        String wh=data.containsKey("warehouse")?text(data,"warehouse"):MAIN;
+        table(wh);
+        allow(role.equals("STORE") && db.warehouse(actor,wh));
+        String part=text(data,"partCode"),bin=bin(text(data,"bin"));
         int qty=positive(data,"qty");
-        if(!(data.get("price") instanceof Number n))throw new IllegalArgumentException("请输入原价");
-        var price=new BigDecimal(n.toString());
-        require(price.scale()<=2 && price.signum()>=0 && price.compareTo(new BigDecimal("1000000000000"))<0,"原价无效");
-        db.one("select code from part where code=? for update",part);
-        if(db.jdbc.update("update stock set qty=qty+? where part_code=? and bin=?",qty,part,bin)==0)
-            db.run("insert into stock values(?,?,?,0)",part,bin,qty);
-        String voucher=number("RK");
-        db.run("insert into stock_ledger(voucher,part_code,bin,delta,price,kind,actor) values(?,?,?,?,?,'入库',?)",voucher,part,bin,qty,price,actor);
+        BigDecimal price=money(data.get("price"));
+        accounts.lock(part);
+        Long supplier=null;
+        if(data.containsKey("supplierId")){
+            supplier=(long)positive(data,"supplierId");
+            db.one("select id from stock_supplier where id=? and part_code=? and enabled=true for update",supplier,part);
+        }
+        String voucher=voucher("RK");
+        accounts.post(actor,wh,part,bin,qty,price.multiply(BigDecimal.valueOf(qty)),voucher,"入库",null,supplier);
         return voucher;
     }
 
     String apply(String actor,String role,Map<String,Object> data){
         int id=positive(data,"orderId");
         var order=db.one("select * from work_order where id=? for update",id);
-        allow(role.equals("TECH") && actor.equals(order.get("assignee")));
+        allow(role.equals("TECH") && actor.equals(order.get("assignee")) &&
+              db.allowed(actor,(String)order.get("device_code")) && db.warehouse(actor,MAIN));
         require(order.get("status").equals("维修中"),"仅维修中可领料");
         var items=data.getOrDefault("items",List.of(data));
         if(!(items instanceof List<?> lines) || lines.isEmpty() || lines.size()>50)throw new IllegalArgumentException("请选择 1 至 50 条明细");
@@ -45,7 +50,7 @@ class Inventory {
             db.run("insert into picking_item values(?,?,?,?)",pick,part,bin,positive(line,"qty"));
         }
         orders.log(id,actor,"申请领料","领料单 #"+pick);
-        db.notify(db.receiver("CHIEF",actor),"领料待审批 · "+order.get("no"),(long)id,"PK"+pick);
+        db.notify(db.materialsReceiver("CHIEF",actor,(String)order.get("device_code")),"领料待审批 · "+order.get("no"),(long)id,"PK"+pick);
         return Long.toString(pick);
     }
 
@@ -53,6 +58,7 @@ class Inventory {
         String action=text(data,"action");
         long oid=((Number)db.one("select order_id from picking where id=?",id).get("order_id")).longValue();
         var order=db.one("select * from work_order where id=? for update",oid);
+        allow(db.allowed(actor,(String)order.get("device_code")) && db.warehouse(actor,MAIN));
         var pick=db.one("select * from picking where id=? for update",id);
         String state=(String)pick.get("status"),next,issue=null;
         switch(action){
@@ -77,25 +83,21 @@ class Inventory {
         }
         db.run("update picking set status=?,issue_no=? where id=?",next,issue,id);
         db.finish("PK"+id);
-        if(next.equals("待出库")) db.notify(db.receiver("STORE",actor),"待出库 · "+order.get("no"),oid,"PK"+id);
+        if(next.equals("待出库")) db.notify(db.materialsReceiver("STORE",actor,(String)order.get("device_code")),"待出库 · "+order.get("no"),oid,"PK"+id);
         orders.log(oid,actor,"领料"+action,"领料单 #"+id+(issue==null?"":" · "+issue));
         return issue==null?next:issue;
     }
 
     // The parent order and picking are already locked. Lock balances in a stable order.
     private String issue(String actor,long id,long oid){
-        String voucher=number("CK");
+        String voucher=voucher("CK");
         var lines=db.rows("select * from picking_item where picking_id=? order by part_code,bin",id);
         require(!lines.isEmpty(),"缺少实发明细");
         for(var line:lines){
-            var part=line.get("part_code");var bin=line.get("bin");int qty=(int)line.get("qty");
-            var stock=db.one("select * from stock where part_code=? and bin=? for update",part,bin);
-            int initial=(int)stock.get("qty"),threshold=(int)stock.get("threshold");
-            require(initial>=qty,"库存不足 · "+part+" / "+bin+" 缺 "+(qty-initial)+" 件，整单未出库");
-            db.run("update stock set qty=qty-? where part_code=? and bin=?",qty,part,bin);
-            db.run("insert into stock_ledger(voucher,part_code,bin,delta,kind,actor) values(?,?,?,?,'出库',?)",voucher,part,bin,-qty,actor);
-            if(initial>threshold && initial-qty<=threshold)
-                db.notify(actor,"库存预警 · "+part+" / "+bin+" 余 "+(initial-qty)+" 件",oid,"LOW"+voucher);
+            String part=(String)line.get("part_code"),bin=(String)line.get("bin");
+            int qty=(int)line.get("qty");
+            accounts.lock(part);
+            accounts.post(actor,MAIN,part,bin,-qty,null,voucher,"出库",oid,null);
         }
         return voucher;
     }

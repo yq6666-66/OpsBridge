@@ -1,4 +1,4 @@
-param([switch]$Rebuild, [int]$Port=18080)
+param([switch]$Rebuild, [switch]$LocalAI, [int]$Port=18080)
 $ErrorActionPreference='Stop'
 $homeDir=Join-Path $env:LOCALAPPDATA 'OpsBridge'
 if(Test-Path (Join-Path $homeDir 'jdk/bin/java.exe')){
@@ -31,13 +31,18 @@ try {
         finally {Pop-Location}
     }
     @'
-CREATE DATABASE IF NOT EXISTS opsbridge_local CHARACTER SET utf8mb4;
-GRANT ALL PRIVILEGES ON opsbridge_local.* TO 'opsbridge'@'%';
+CREATE DATABASE IF NOT EXISTS opsbridge_enterprise CHARACTER SET utf8mb4;
+GRANT ALL PRIVILEGES ON opsbridge_enterprise.* TO 'opsbridge'@'%';
 '@ | docker compose -f deploy/compose.yaml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'
     if($LASTEXITCODE){ throw 'Unable to prepare the isolated local demo database' }
-    $env:OPS_DATABASE='opsbridge_local'
+    $env:OPS_DATABASE='opsbridge_enterprise'
     $env:OPS_SEED='true'
     $env:OPS_DEMO='true'
+    if($LocalAI){
+        Invoke-OpsCommand docker @('compose','-f','deploy/ai.yaml','up','-d')
+        Invoke-OpsCommand docker @('compose','-f','deploy/ai.yaml','exec','-T','ollama','ollama','pull','qwen2.5:0.5b')
+        $env:OPS_AI_ENABLED='true'
+    }
     $env:OPS_PORT="$Port"
     Write-Host "OpsBridge local demo: http://127.0.0.1:$Port/"
     Invoke-OpsCommand java @('-Xmx512m','-jar',$jar)

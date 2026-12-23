@@ -16,7 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/imports")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('ADMIN') or (hasRole('IMPLEMENTER') and @importAccess.active(authentication.name))")
 public class ImportController {
     private final ImportService service;
 

@@ -9,6 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+@org.springframework.core.annotation.Order(1)
 @Component
 class Bootstrap implements ApplicationRunner {
     final JdbcTemplate db;
@@ -31,7 +32,7 @@ class Bootstrap implements ApplicationRunner {
             throw new IllegalStateException("请设置 OPS_BOOTSTRAP，长度至少 12 位");
         String hash=encoder.encode(demo?"local-demo":initialPassword);
         for(String row:List.of("admin 陈宁 ADMIN 信息中心","chief 林致远 CHIEF 设备运维部",
-            "chief2 贺瑾 CHIEF 设备运维部","patrol 许嘉 PATROL 场馆运营部","tech 周航 TECH 设备运维部",
+            "setup 刘晓 IMPLEMENTER 实施组","lead 罗远 LEAD 运维中心","east 唐雨 CHIEF 东园区","summary 胡彦 SUMMARY 运营分析","chief2 贺瑾 CHIEF 设备运维部","patrol 许嘉 PATROL 场馆运营部","tech 周航 TECH 设备运维部",
             "tech2 王磊 TECH 设备运维部","store 赵青 STORE 物资部","qa 苏晴 QA 质量部")){
             var u=row.split(" ");
             if(demo || u[0].equals("admin"))
@@ -40,15 +41,22 @@ class Bootstrap implements ApplicationRunner {
         }
         for(String c:List.of("机械故障","电气故障","管路渗漏","运行异常","其他"))
             db.update("insert into category values(?,true)",c);
-        if(!demo || !seed)return;
+        if(!demo)return;
+        db.update("update staff set warehouse_scope='*' where username in ('chief','chief2','store')");
+        db.update("update staff set price_access=true where username in ('store','chief')");
+        db.update("update staff set extra_site='EAST' where username in ('chief','lead','qa','tech2','patrol')");
+        db.update("update staff set site_code='EAST' where username='east'");
+        db.update("update staff set area_scope='A区' where username='chief2'");
+        if(!seed)return;
         LocalDate today=LocalDate.now(ZoneId.of("Asia/Shanghai"));
         for(String line:List.of("P-01 循环水泵 CP-380 A区 运行","T-02 恒温机组 HT-200 A区 检修",
                 "A-03 增氧风机 AB-90 B区 运行","F-04 砂缸过滤器 SF-800 设备间 运行",
                 "L-05 水位传感器 LS-01 B区 运行","E-06 配电柜 XL-21 设备间 运行",
                 "P-02 备用循环泵 CP-380 A区 停机","UV-01 紫外杀菌器 UV-80 B区 运行")){
             var c=line.split(" ");
-            db.update("insert into device values(?,?,?,?,?,?)",c[0],c[1],c[2],c[3],c[4],today.minusMonths(9));
+            db.update("insert into device(code,name,model,area,status,enabled_on) values(?,?,?,?,?,?)",c[0],c[1],c[2],c[3],c[4],today.minusMonths(9));
         }
+        db.update("insert into device(code,name,model,area,status,enabled_on,site_code) values('EAST-01','东园区循环泵','CP-380','A区','运行',?,'EAST')",today);
         for(String line:List.of("SP-001 机械密封圈 密封件 DN50 3 2 10","SP-002 深沟球轴承 轴承 6205 1 0 15",
             "SP-003 滤芯 过滤件 PP-20 12 4 38","SP-004 接触器 电器件 CJX2 4 4 68")){
             var p=line.split(" ");
@@ -70,7 +78,7 @@ class Bootstrap implements ApplicationRunner {
         }
         for(String d:List.of("P-01","A-03","F-04")){
             db.update("insert into inspection_task(device_code,assignee,period) values(?,'patrol',?)",d,today.toString());
-            db.update("insert into inbox(username,title,ref) values('patrol',?,?)","待巡检 · "+d,"TASK"+d+today);
+            db.update("insert into inbox(username,title,ref,device_code) values('patrol',?,?,?)","待巡检 · "+d,"TASK"+d+today,d);
         }
     }
 }

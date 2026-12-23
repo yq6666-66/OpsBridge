@@ -12,6 +12,25 @@ import org.springframework.web.server.ResponseStatusException;
 class Db {
     final JdbcTemplate jdbc;
     Db(JdbcTemplate jdbc){this.jdbc=jdbc;}
+    boolean allowed(String actor,String deviceCode){
+        return !rows("select d.code from device d join staff s on d.site_code=s.site_code and (s.area_scope='*' or d.area=s.area_scope) where s.enabled=true and s.username=? and d.code=?",actor,deviceCode).isEmpty();
+    }
+    boolean canPrice(String actor){
+        return !rows("select username from staff where username=? and enabled=true and price_access=true and role_code in ('CHIEF','STORE')",actor).isEmpty();
+    }
+    boolean warehouse(String actor,String code){
+        if(!Set.of("WH01","WH02").contains(code))return false;
+        return !rows("select username from staff where username=? and enabled=true and site_code='MAIN' and (warehouse_scope='*' or warehouse_scope=?)",actor,code).isEmpty();
+    }
+    String receiverFor(String role,String exclude,String device){
+        return one("select username from staff s join device d on d.site_code=s.site_code and (s.area_scope='*' or s.area_scope=d.area) where s.role_code=? and s.enabled=true and s.username<>? and d.code=? order by username limit 1",role,exclude,device).get("username").toString();
+    }
+    String materialsReceiver(String role,String exclude,String device){
+        return one("""
+            select username from staff s join device d on d.site_code=s.site_code and (s.area_scope='*' or s.area_scope=d.area)
+            where s.role_code=? and s.enabled=true and s.username<>? and d.code=? and d.site_code='MAIN'
+            and s.warehouse_scope in ('*','WH01') order by username limit 1""",role,exclude,device).get("username").toString();
+    }
     static void require(boolean ok,String msg){
         if(!ok) throw new ResponseStatusException(HttpStatus.CONFLICT,msg);
     }
@@ -53,7 +72,12 @@ class Db {
         return (String)list.getFirst().get("username");
     }
     void notify(String name,String title,Long orderId,String ref){
-        run("insert into inbox(username,title,order_id,ref) values(?,?,?,?)",name,title,orderId,ref);
+        String device=orderId==null?null:(String)one("select device_code from work_order where id=?",orderId).get("device_code");
+        long message=insert("insert into inbox(username,title,order_id,ref,device_code) values(?,?,?,?,?)",name,title,orderId,ref,device);
+        enqueue("WECOM","MSG-"+message,name+" · "+title);
+    }
+    void enqueue(String target,String key,String payload){
+        run("insert into bridge_outbox(target,event_key,payload) values(?,?,?)",target,key,payload);
     }
     void finish(String ref){run("update inbox set done=true where ref=? and done=false",ref);}
 }

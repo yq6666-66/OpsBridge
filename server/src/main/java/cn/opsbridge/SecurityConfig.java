@@ -25,6 +25,9 @@ class SecurityConfig {
     private final JdbcTemplate db;
     private final Map<String,Long> failures = new ConcurrentHashMap<>();
     @Value("${ops.demo}") boolean demo;
+    @Value("${ops.monitoring:false}") boolean monitoring;
+    @Value("${management.server.port:0}") int managementPort;
+    @Value("${server.port}") int appPort;
 
     SecurityConfig(JdbcTemplate db) { this.db=db; }
 
@@ -47,6 +50,8 @@ class SecurityConfig {
 
     @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(a -> a
+                .requestMatchers(q -> monitoring && managementPort!=appPort && q.getLocalPort()==managementPort
+                        && "/actuator/prometheus".equals(q.getRequestURI())).permitAll()
                 .requestMatchers("/api/v1/session","/api/v1/login","/actuator/health","/error","/","/index.html","/assets/**","/favicon.svg").permitAll()
                 .requestMatchers("/api/v1/**").authenticated()
                 .anyRequest().hasRole("ADMIN"))

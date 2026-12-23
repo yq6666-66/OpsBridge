@@ -13,7 +13,7 @@ const compact=ref(false)
 const s=useOps()
 const dialog=ref<HTMLDialogElement>(),action=ref(''),busy=ref(false),error=ref(''),message=ref('')
 const target=ref<Order>(),task=ref<Task>(),pick=ref<Picking>()
-const init=()=>({deviceCode:'',category:'',assignee:'',note:'',period:today(),partCode:'',bin:'A01',qty:1,price:0,abnormal:false})
+const init=()=>({deviceCode:'',category:'',assignee:'',note:'',period:today(),partCode:'',bin:'A01',qty:1,price:0,priority:"普通",estimate:0,abnormal:false})
 const f=reactive(init())
 const mode=computed(()=>action.value)
 const extras=ref<{partCode:string,bin:string,qty:number}[]>([])
@@ -27,7 +27,7 @@ const enabled=computed(()=>s.db.categories.filter(c=>c.enabled))
 const issue=computed(()=>mode.value==='确认出库')
 const primaryKey=(p:Picking)=>'issue-'+s.user?.username+'-'+p.id
 const noteTitle=computed(()=>({
- '退回补充':'需要补充的内容','重新提交':'补充说明','退回返修':'返修原因','驳回':'驳回原因',
+ '复审退回':'退回原因','退回补充':'需要补充的内容','重新提交':'补充说明','退回返修':'返修原因','驳回':'驳回原因',
  '提交完工':'处理过程及复测结果','验收通过':'验收意见','提交报修':'故障现象',
  '巡检反馈':f.abnormal?'故障现象':'巡检记录','新增分类':'故障分类名称'
 } as Record<string,string>)[mode.value])
@@ -37,6 +37,7 @@ function open(act:string,opt:{order?:Order,task?:Task,pick?:Picking,device?:stri
  target.value=opt.order;task.value=opt.task;pick.value=opt.pick
  extras.value=[];action.value=act;error.value=message.value=''
  Object.assign(f,init(),{
+  priority:opt.order?.priority||'普通',estimate:opt.order?.estimate||0,
   deviceCode:opt.task?'':opt.device||s.db.devices[0]?.code||'',
   category:enabled.value[0]?.name||'',assignee:opts.value[0]?.username||'',
   partCode:(act==='申请领料'?s.db.stock[0]?.partCode:s.db.parts[0]?.code)||''
@@ -69,14 +70,14 @@ function request():[string,unknown]{
  const a=action.value, order=target.value!, p=pick.value!
  switch(a){
   case '分配巡检':return ['/inspection-tasks',{deviceCode:f.deviceCode,assignee:f.assignee,period:f.period}]
-  case '巡检反馈':return ['/inspection-tasks/'+task.value!.id+'/results',{deviceCode:f.deviceCode,abnormal:f.abnormal,remark:f.note,category:f.category}]
-  case '提交报修':return ['/work-orders',{deviceCode:f.deviceCode,description:f.note,category:f.category}]
+  case '巡检反馈':return ['/inspection-tasks/'+task.value!.id+'/results',{priority:f.priority,estimate:f.estimate,deviceCode:f.deviceCode,abnormal:f.abnormal,remark:f.note,category:f.category}]
+  case '提交报修':return ['/work-orders',{deviceCode:f.deviceCode,priority:f.priority,estimate:f.estimate,description:f.note,category:f.category}]
   case '申请领料':return ['/pickings',{orderId:order.id,items:[{partCode:f.partCode,bin:f.bin,qty:f.qty},...extras.value]}]
   case '新增入库':return ['/receipts',{partCode:f.partCode,bin:f.bin,qty:f.qty,price:f.price}]
   case '新增分类':return ['/categories',{name:f.note,enabled:true}]
   case '批准':case '撤回':case '驳回':case '确认出库':
    return ['/pickings/'+p.id+'/actions',{action:a==='确认出库'?'出库':a,note:f.note||a}]
-  default:return ['/work-orders/'+order.id+'/actions',{action:a,note:f.note||a,version:order.version,assignee:f.assignee}]
+  default:return ['/work-orders/'+order.id+'/actions',{action:a,...(a==='重新提交'?{estimate:f.estimate,priority:f.priority}:{}),note:f.note||a,round:order.reviewRound,version:order.version,assignee:f.assignee}]
  }
 }
 async function send(){
@@ -136,6 +137,11 @@ defineExpose({open,check})
   <label v-if="mode==='提交报修'||(task&&f.abnormal)">故障分类
    <select v-model="f.category" required><option v-for="c in enabled" :key="c.name">{{c.name}}</option></select>
   </label>
+  <template v-if="mode==='提交报修'||(task&&f.abnormal)||mode==='重新提交'">
+   <label>优先级<select v-model="f.priority"><option>普通</option><option>紧急</option></select></label>
+   <label>预计费用（元）<input type="number" min="0" step="0.01" required v-model.number="f.estimate"/></label>
+   <small v-if="f.priority==='紧急'||f.estimate>=1000">主管初审后需由运维负责人复审。</small>
+  </template>
   <template v-if="['申请领料','新增入库'].includes(mode)">
    <label>备件
     <select v-model="f.partCode" required @change="f.bin=mode==='申请领料'?bins[0]?.bin||'':'A01'">

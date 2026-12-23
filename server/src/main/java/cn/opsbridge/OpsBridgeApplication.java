@@ -6,6 +6,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 
 @SpringBootApplication
 @EnableMethodSecurity
+@org.springframework.scheduling.annotation.EnableScheduling
 public class OpsBridgeApplication {
     public static void main(String[] args) {
         SpringApplication.run(OpsBridgeApplication.class, args);

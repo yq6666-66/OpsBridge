@@ -7,14 +7,15 @@ export const roles = {
  store:['STORE','仓管员'], qa:['QA','验收员'], admin:['ADMIN','系统管理员']
 }
 export type Account = keyof typeof roles
-type User = {username:string,name:string,role:string,enabled:boolean,mustChange?:boolean,department?:string}
+type User = {username:string,name:string,role:string,enabled:boolean,mustChange?:boolean,department?:string,site?:string,area?:string,extra?:string,warehouse?:string,price?:boolean,importUntil?:string}
 type Session = {csrf:string,user:User|null,demo:boolean}
 export type Device = {code:string,name:string,model:string,area:string,status:string}
 export type Task = {id:number,deviceCode:string,assignee:string,period:string,status:string,remark:string}
 export type Order = {id:number,no:string,deviceCode:string,description:string,category:string,status:string,
- reporter:string,assignee:string|null,version:number,createdAt:string}
+ priority?:string,estimate?:number,reviewRound?:number,orderType?:string,reporter:string,assignee:string|null,version:number,createdAt:string}
 export type Picking = {id:number,orderId:number,partCode:string,bin:string,qty:number,status:string,issueNo:string|null,items:{partCode:string,bin:string,qty:number}[]}
 type Workspace = {
+ scope?:{site:string,area:string,extra:string|null},priceAccess?:boolean,
  users:User[],devices:Device[],tasks:Task[],orders:Order[],
  events:{orderId:number,actor:string,action:string,note:string,createdAt:string}[],
  parts:{code:string,name:string,unit:string,spec:string}[],

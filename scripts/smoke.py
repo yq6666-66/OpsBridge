@@ -193,12 +193,17 @@ def exercise(origin, result, workers):
 
     stage("T06-03 多行缺料整单回滚")
     short = apply_pick(items=[line(seal, 2), line(spare, 2)])
-    issue(short, expect=(400, 409))
+    failed_key = str(uuid4())
+    issue(short, key=failed_key, expect=(400, 409))
+    path = f"/pickings/{short}/issue-result"
+    require(store.call(path, key=failed_key)["resultState"] == "NOT_ISSUED", "回滚凭据不符")
+    require(store.call(path, key=str(uuid4()))["resultState"] == "UNRESOLVED", "未知请求误判")
+    tech.call(path, key=failed_key, expect=(403,))
     require(one(store.rows("pickings"), id=short)["status"] == "待出库", "缺料后状态错误")
     require((stock(seal), stock(spare)) == (3, 1), "缺料导致部分入账")
     require(all(len(issues(p)) == before[p] for p in before), "缺料产生扣减流水")
     tech.call(f"/pickings/{short}/actions", {"action": "撤回"})
-    passed(balances=[3, 1], newDeductions=0)
+    passed(balances=[3, 1], newDeductions=0, rollbackProof=True, unrelatedKey="UNRESOLVED")
 
     stage("T06-01 至 T06-02 同单并发、丢弃响应体后查回原凭证")
     ref = apply_pick(**line(seal, 1))

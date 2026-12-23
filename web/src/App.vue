@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, ref, onMounted, onBeforeUnmount} from 'vue'
 import {useRouter,useRoute} from 'vue-router'
-import {Bell, Boxes, CheckSquare, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, FileSpreadsheet, LayoutGrid, LogOut, MapPin, Menu, Package, RefreshCw, Settings2, History,ShieldCheck, Users, X, Truck} from '@lucide/vue'
+import {Bell, Boxes, CheckSquare, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, FileSpreadsheet, LayoutGrid, LogOut, MapPin, Menu, Package, RefreshCw, Settings2, History,ShieldCheck,Activity,Map,Monitor,BookOpen,Building,KeyRound,PackageCheck,Cable, Users, X, Truck} from '@lucide/vue'
 import Brand from './Brand.vue'
 import {ElMessage} from 'element-plus'
 import {feedback,useOps,roles,stamp} from './store'
@@ -15,22 +15,40 @@ const groups=[
  {name:'日常运维',items:[
   {id:'home',text:'我的工作台',icon:LayoutGrid},
   {id:'tasks',text:'巡检任务',icon:ClipboardCheck,allow:['CHIEF','PATROL']},
-  {id:'orders',text:'工单中心',icon:ClipboardList,allow:['PATROL','TECH','CHIEF','QA','STORE']},
+  {id:'orders',text:'工单中心',icon:ClipboardList,allow:['PATROL','TECH','CHIEF','QA','STORE','LEAD']},
   {id:'accept',text:'待我验收',icon:CheckSquare,allow:['QA']},
   {id:'inbox',text:'消息中心',icon:Bell}]},
  {name:'设备与仓储',items:[
-  {id:'devices',text:'设备台账',icon:Package},
+  {id:'devices',text:'设备台账',icon:Package,allow:['CHIEF','TECH','QA','STORE','PATROL','LEAD','ADMIN']},
   {id:'picks',text:'领料管理',icon:Truck,allow:['CHIEF','TECH','STORE']},
   {id:'stock',text:'库存与流水',icon:Boxes,allow:['STORE','ADMIN','CHIEF']}]},
+ {name:'运营与监测',items:[
+  {id:'assets',text:'保养与时效',icon:Building,allow:['CHIEF','LEAD']},
+  {id:'materials',text:'仓储与核算',icon:PackageCheck,allow:['CHIEF','STORE','TECH']},
+  {id:'monitor',text:'环境监测',icon:Activity,allow:['CHIEF','PATROL','QA','LEAD']},
+  {id:'screen',text:'运营大屏',icon:Monitor,allow:['CHIEF','PATROL','QA','LEAD','SUMMARY']},
+  {id:'map',text:'场馆地图',icon:Map,allow:['CHIEF','PATROL','QA','LEAD','TECH']},
+  {id:'assistant',text:'运维助手',icon:BookOpen,allow:['CHIEF','PATROL','TECH','LEAD']}]},
  {name:'系统管理',items:[
-  {id:'imports',text:'导入导出',icon:FileSpreadsheet,allow:['ADMIN']},
+  {id:'scope',text:'授权与配置',icon:KeyRound,allow:['ADMIN']},
+  {id:'integration',text:'模拟集成',icon:Cable,allow:['ADMIN']},
+  {id:'imports',text:'导入导出',icon:FileSpreadsheet,allow:['ADMIN','IMPLEMENTER']},
   {id:'users',text:'员工与账号',icon:Users,allow:['ADMIN']},
   {id:'audit',text:'操作日志',icon:History,allow:['ADMIN']},
   {id:'dict',text:'数据字典',icon:Settings2,allow:['ADMIN']}]}
 ]
 const nav=computed(()=>groups.map(g=>({...g,items:g.items.filter(i=>!i.allow||i.allow.includes(s.role))})).filter(g=>g.items.length))
 const current=computed(()=>nav.value.flatMap(g=>g.items).find(i=>i.id===page.value))
-const accounts={...roles,tech2:['TECH','维修员 02']}
+async function switchSite(site:string){
+ if(!window.confirm('切换园区将清空未提交内容并重新验证身份。继续？'))return
+ try{
+   await s.call('/enterprise/switch',{site})
+   const name=s.session.demo?s.user?.username:undefined
+   await s.logout()
+   if(name)await enter(name)
+ }catch(e){ElMessage.error(feedback(e));location.reload()}
+}
+const accounts={...roles,setup:['IMPLEMENTER','实施专员'],lead:['LEAD','运维负责人'],summary:['SUMMARY','汇总查看'],east:['CHIEF','东园主管'],tech2:['TECH','维修员 02']}
 const roleTitle=computed(()=>accounts[s.user?.username as keyof typeof accounts]?.[1]||Object.values(roles).find(r=>r[0]===s.role)?.[1]||s.role)
 async function enter(name?:string,pass=''){
  switcher.value=menu.value=false
@@ -94,14 +112,14 @@ onBeforeUnmount(()=>{clearInterval(ticker);window.removeEventListener('keydown',
     </RouterLink>
    </section>
   </nav>
-  <div class="location"><MapPin/><div>澜湾海洋馆<small>默认园区 · {{s.session.demo?'模拟环境':'运维中心'}}</small></div></div>
+  <div class="location"><MapPin/><div>澜湾海洋馆<small>{{s.db.scope?.site==='EAST'?'东园区':'默认园区'}} · {{s.session.demo?'模拟环境':'运维中心'}}</small></div></div>
  </aside>
  <div class="main">
   <header>
    <button class="icon mobile" aria-label="打开导航" @click.stop="menu=true"><Menu/></button>
    <span class="crumb"><span class="wide">运维管理<ChevronRight/></span><strong>{{current?.text||'工作台'}}</strong></span>
    <div class="right">
-    <span class="wide">{{activeTime}}</span>
+    <button v-if="s.db.scope?.extra" class="link" title="切换园区" @click="switchSite(s.db.scope.extra)">{{s.db.scope.site==='EAST'?'东园区':'默认园区'}} ⇄</button><span class="wide">{{activeTime}}</span>
     <span v-if="s.session.demo" class="tag gray desktop">本地演示</span>
     <button class="icon" :class="{spinning:s.loading}" aria-label="刷新工作区" title="刷新工作区" :disabled="s.loading" @click="s.refresh"><RefreshCw/></button>
     <RouterLink class="icon bell desktop" to="/inbox" aria-label="消息中心"><Bell/><em v-if="s.unread"></em></RouterLink>
@@ -117,7 +135,7 @@ onBeforeUnmount(()=>{clearInterval(ticker);window.removeEventListener('keydown',
   </header>
   <main>
    <div v-if="s.error" class="error" role="alert">{{s.error}} <button class="link" @click="s.refresh">重试</button></div>
-   <RouterView v-if="current" :key="s.user.username"/>
+   <RouterView v-if="current" :key="s.user.username+page"/>
    <div v-else class="card blank">该岗位没有此入口。<RouterLink to="/">返回工作台</RouterLink></div>
   </main>
  </div>
