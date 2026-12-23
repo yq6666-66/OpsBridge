@@ -181,7 +181,8 @@ class WorkOrders {
                 next=switch(action){case "接单"->"已接单";case "开始维修"->"维修中";default->"待验收";};
                 if(next.equals("待验收")){
                     require(db.rows("select id from picking where order_id=? and status in ('待审批','待出库')",id).isEmpty(),"请先结清领料申请");
-                    require(!stock.getObject().pending(id),"请先结清退料申请");
+                    var outstanding=stock.getObject().pendingReferences(id);
+                    require(outstanding.isEmpty(),"请先结清退料申请 "+String.join("、",outstanding));
                     recipient=db.receiverFor("QA",actor,device);
                 }else recipient=worker;
             }

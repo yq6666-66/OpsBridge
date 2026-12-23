@@ -53,7 +53,8 @@ class StockIntegrationTest {
         long id=Long.parseLong(no.substring(3));
         assertTrue(stock.pending(order));
         assertThrows(ResponseStatusException.class,()->stock.requestReturn("tech",Map.of("issueLineId",line,"qty",4)));
-        assertThrows(ResponseStatusException.class,()->orders.advance("tech","TECH",order,Map.of("action","提交完工","version",1,"note","检查")));
+        var blocked=assertThrows(ResponseStatusException.class,()->orders.advance("tech","TECH",order,Map.of("action","提交完工","version",1,"note","检查")));
+        assertEquals("请先结清退料申请 "+no,blocked.getReason());
         String voucher=stock.receive("store",id);
         assertEquals(voucher,stock.receive("store",id));
         assertFalse(stock.pending(order));

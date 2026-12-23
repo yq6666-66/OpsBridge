@@ -18,10 +18,14 @@ public class StockService {
     StockService(Db db,StockAccounting accounting){this.db=db;this.accounting=accounting;}
 
     public boolean pending(long orderId){
-        return !db.rows("""
+        return !pendingReferences(orderId).isEmpty();
+    }
+
+    public List<String> pendingReferences(long orderId){
+        return db.rows("""
             select r.id from stock_return r join stock_movement m on m.id=r.issue_line_id
-            where m.order_id=? and r.voucher is null
-            """,orderId).isEmpty();
+            where m.order_id=? and r.voucher is null order by r.id
+            """,orderId).stream().map(r -> "TH-"+r.get("id")).toList();
     }
 
     /** Caller verifies device and price access. Confirmed totals require both approvals. */

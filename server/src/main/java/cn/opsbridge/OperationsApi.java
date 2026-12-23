@@ -73,13 +73,17 @@ class OperationsApi {
         return out;
     }
 
-    @GetMapping("/inbox")
-    Object inbox(Authentication a){return db.rows("""
-            select id,title,order_id as orderId,seen,done,created_at as createdAt from inbox i where username=?
+    private static final String VISIBLE_INBOX="""
+            from inbox i where i.username=?
             and (device_code is null and order_id is null and ref not like 'TASK%' or exists(
               select 1 from device d join staff s on d.site_code=s.site_code and (s.area_scope='*' or s.area_scope=d.area)
               where s.username=i.username and d.code=coalesce(i.device_code,(select w.device_code from work_order w where w.id=i.order_id))))
-            order by id desc""",a.getName());}
+            """;
+    @GetMapping("/inbox")
+    Object inbox(Authentication a){
+        return db.rows("select id,title,order_id as orderId,seen,done,created_at as createdAt "
+                +VISIBLE_INBOX+" order by id desc",a.getName());
+    }
 
     @GetMapping("/pickings/{id}/issue-result")
     Object result(Authentication a,@PathVariable long id,@RequestHeader(value="Idempotency-Key",required=false) String key){
@@ -113,6 +117,12 @@ class OperationsApi {
                 allow(db.warehouse(actor,"WH01"));
                 yield (String)(id==null?db.one("select device_code from work_order where id=?",positive(input,"orderId")):db.one("select w.device_code from picking p join work_order w on w.id=p.order_id where p.id=?",Long.parseLong(id))).get("device_code");
             }
+            case "inbox" -> {
+                // Lock the current scope before looking up either a new read or its prior receipt.
+                db.one("select username from staff where username=? and enabled=true for update",actor);
+                allow(!db.rows("select i.id "+VISIBLE_INBOX+" and i.id=?",actor,Long.parseLong(id)).isEmpty());
+                yield null;
+            }
             case "receipts" -> {allow(db.warehouse(actor,input.containsKey("warehouse")?text(input,"warehouse"):"WH01"));yield null;}
             default -> null;
         };
@@ -144,7 +154,6 @@ class OperationsApi {
                 yield id;
             }
             case "inbox" -> {
-                db.one("select id from inbox where id=? and username=?",Long.parseLong(id),actor);
                 db.run("update inbox set seen=true where id=? and username=?",Long.parseLong(id),actor);
                 yield id;
             }

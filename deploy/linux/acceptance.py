@@ -45,7 +45,8 @@ def main():
     cfg=read(a.state/"config.json")
     projects={"opsbridge_delivery_test","opsbridge_delivery_test_upgrade",
               "opsbridge_delivery_test_final","opsbridge_delivery_test_rc2",
-              "opsbridge_delivery_test_rc2_upgrade","opsbridge_delivery_test_rc3"}
+              "opsbridge_delivery_test_rc2_upgrade","opsbridge_delivery_test_rc3",
+              "opsbridge_delivery_test_rc4"}
     check(cfg["OB_PROJECT"] in projects and cfg["OB_LISTEN"]=="127.0.0.1",
           "Dedicated loopback test project required")
     root="https://127.0.0.1:"+cfg["OB_PORT"]+"/api/v1"

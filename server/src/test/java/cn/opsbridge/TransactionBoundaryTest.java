@@ -20,6 +20,27 @@ class TransactionBoundaryTest {
     @Autowired WorkOrders orders;
     @Autowired PlatformTransactionManager manager;
 
+    @Autowired OperationsApi api;
+
+    @Test @org.springframework.transaction.annotation.Transactional
+    void changingAreaBlocksOldInboxLinksAndReceipts() throws Exception {
+        var actor=new org.springframework.security.authentication.TestingAuthenticationToken("patrol",null);
+        long old=db.insert("insert into inbox(username,title,ref,device_code) values('patrol','旧通知','TEST1','L-05')");
+        long unread=db.insert("insert into inbox(username,title,ref,device_code) values('patrol','未读通知','TEST2','L-05')");
+        var request=new org.springframework.mock.web.MockHttpServletRequest();
+        request.setAttribute("requestId","inbox-test");
+        request.setRequestURI("/api/v1/inbox/"+old+"/read");
+        assertEquals(""+old,api.write(actor,request,Map.of(),"first",""+old).get("result"));
+        db.run("update staff set area_scope='A区' where username='patrol'");
+        assertEquals(403,assertThrows(ResponseStatusException.class,
+            ()->api.write(actor,request,Map.of(),"first",""+old)).getStatusCode().value());
+        request.setRequestURI("/api/v1/inbox/"+unread+"/read");
+        assertEquals(403,assertThrows(ResponseStatusException.class,
+            ()->api.write(actor,request,Map.of(),"second",""+unread)).getStatusCode().value());
+        assertEquals(false,db.one("select seen from inbox where id=?",unread).get("seen"));
+        assertTrue(db.rows("select actor from operation_log where actor='patrol' and op_key='second'").isEmpty());
+    }
+
     @Test void selfAcceptanceIsRejectedEvenAfterRoleChange(){
         new TransactionTemplate(manager).executeWithoutResult(tx->{
             long id=db.insert("insert into work_order(no,device_code,description,category,status,reporter,assignee) values('T01-SAME','P-01','测试','其他','待验收','patrol','tech')");
