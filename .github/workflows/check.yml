@@ -48,6 +48,7 @@ jobs:
           python3 scripts/enterprise_smoke.py --port 18081 --isolated
           python3 scripts/monitor_smoke.py --port 18081 --isolated
           python3 scripts/inbox_scope.py --port 18081 --isolated
+          python3 scripts/acceptance_trace.py --port 18081 --isolated
       - name: Online installation and six-role HTTPS rehearsal
         id: package
         if: github.event_name == 'workflow_dispatch'

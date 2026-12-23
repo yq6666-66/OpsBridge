@@ -41,6 +41,13 @@ GRANT ALL PRIVILEGES ON opsbridge_enterprise.* TO 'opsbridge'@'%';
     if($LocalAI){
         Invoke-OpsCommand docker @('compose','-f','deploy/ai.yaml','up','-d')
         Invoke-OpsCommand docker @('compose','-f','deploy/ai.yaml','exec','-T','ollama','ollama','pull','qwen2.5:0.5b')
+        try {
+            # Loading can exceed the interactive request deadline on a cold CPU.
+            $warm=Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:11434/api/generate' -ContentType 'application/json' -Body '{"model":"qwen2.5:0.5b","stream":false,"keep_alive":"15m"}' -TimeoutSec 90
+            if(!$warm.done){throw 'Model did not load'}
+        } catch {
+            Write-Warning 'Local model not ready. Manual lookup is still available.'
+        }
         $env:OPS_AI_ENABLED='true'
     }
     $env:OPS_PORT="$Port"

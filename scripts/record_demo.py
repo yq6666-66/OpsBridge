@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "docs" / "evidence" / "demo.mp4"
+OUTPUT = ROOT / "docs" / "evidence" / "demo-rc4.mp4"
 SIZE = {"width": 1440, "height": 720}
 CASE = "循环水泵轴封处持续渗水"
 ROLES = dict(chief="运维主管", patrol="巡检员", tech="维修员", store="仓管员", qa="验收员", lead="运维负责人")
@@ -52,7 +52,7 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text"""]
     for i, (start, title, text) in enumerate(scenes):
         stop = scenes[i+1][0] if i+1 < len(scenes) else length
         for style, body in [("Story", text), ("Part", f"{i+1:02}  /  {title}"),
-                            ("Label", "OpsBridge   enterprise-rc1    ·    本地模拟数据    ·    现场作业跳时演示")]:
+                            ("Label", "OpsBridge   enterprise-rc4    ·    本地模拟数据    ·    现场作业跳时演示")]:
             lines.append(f"Dialogue: 0,{timestamp(start)},{timestamp(stop)},{style},,0,0,0,,{body}")
     (directory / "demo.ass").write_text("\n".join(lines), encoding="utf-8-sig")
 
@@ -159,7 +159,7 @@ def perform(t, base, start, scenes):
     dialog.locator("input").first.fill("P-01")
     dialog.locator("select").first.select_option(label="异常并报修")
     dialog.locator("select").last.select_option(label="紧急")
-    dialog.locator('input[type="number"]').fill("50")
+    dialog.get_by_role("spinbutton", name="预计费用（元）").fill("50")
     beat("巡检员  ·  故障报修", "记录轴封渗水，预计费用 50 元。紧急级别将触发第二人复审。")
     submit(CASE)
     beat("运维主管  ·  初审", "从工单中心打开刚才的报修记录，核对设备、优先级和报修人。")
