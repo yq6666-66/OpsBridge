@@ -133,7 +133,7 @@ class OperationsApi {
                 String name=text(input,"name");
                 require(name.length()<=50 && input.get("enabled") instanceof Boolean,"分类无效");
                 var before=db.rows("select enabled from category where name=?",name);
-                db.run("insert into config_revision(kind,subject,before_value,after_value,actor) values('故障分类',?,?,?,?)",name,before.toString(),input.get("enabled").toString(),actor);
+                db.run("insert into config_revision(kind,subject,before_value,after_value,actor,request_id) values('故障分类',?,?,?,?,?)",name,before.toString(),input.get("enabled").toString(),actor,req.getAttribute("requestId"));
                 db.run("insert into category values(?,?) on duplicate key update enabled=?",name,input.get("enabled"),input.get("enabled"));
                 yield name;
             }

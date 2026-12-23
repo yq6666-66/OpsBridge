@@ -25,7 +25,8 @@ public class MonitorService {
     public record Limits(BigDecimal low, BigDecimal high, int cycles, int revision) {}
     public record Point(String code,String deviceCode,String metric,String unit,int x,int y,Limits limits) {}
     boolean demoEnabled(){return demo;}
-    public record Decision(String action,String note,String deviceCode,String orderNo,String priority) {
+    public record Decision(String action,String note,String deviceCode,String orderNo,String priority,Long taskId,BigDecimal estimate) {
+        public Decision(String action,String note,String deviceCode,String orderNo,String priority){this(action,note,deviceCode,orderNo,priority,null,null);}
         public Decision(String action,String note,String deviceCode,String orderNo){this(action,note,deviceCode,orderNo,"普通");}
     }
     record Rule(int revision, BigDecimal low, BigDecimal high, int cycles) {}
@@ -147,6 +148,14 @@ public class MonitorService {
     @Transactional
     public Map<String,Object> decide(String actor,String role,long alarmId,Decision input){
         allow(Set.of("CHIEF","PATROL").contains(role));
+        if(input.taskId()!=null){
+            require("report".equals(input.action()) && input.taskId()>0 && input.deviceCode()!=null &&
+                    input.note()!=null && (input.orderNo()==null || input.orderNo().isBlank()),"请核对联合报修来源");
+            return Map.of("result",orders.inspect(actor,role,input.taskId(),Map.of("deviceCode",input.deviceCode(),
+                "remark",input.note(),"priority",Objects.toString(input.priority(),"普通"),
+                "estimate",Objects.requireNonNullElse(input.estimate(),BigDecimal.ZERO),
+                "category","运行异常","abnormal",true,"alarmId",alarmId)));
+        }
         var alarm=db.one("select * from monitor_alarm where id=? for update",alarmId);
         String code=(String)alarm.get("point_code");
         String device=(String)db.one("select device_code from monitor_point where code=?",code).get("device_code");
@@ -160,7 +169,16 @@ public class MonitorService {
         require(input.note()!=null && !input.note().isBlank() && input.note().length()<=500,"请填写现场核查结论");
         String no=null;
         if(alarm.get("checked_by")!=null){
-            require(input.note().equals(alarm.get("conclusion")) && Objects.equals(actor,alarm.get("checked_by")),"该告警已有核查结论");
+            String conflict="该告警已有不同处理记录，请人工核查原单";
+            require(input.note().equals(alarm.get("conclusion")) && Objects.equals(actor,alarm.get("checked_by")),conflict);
+            if(alarm.get("order_no")==null)require("check".equals(input.action()),conflict);
+            else {
+                require("report".equals(input.action()) ||
+                    "link".equals(input.action()) && alarm.get("order_no").equals(input.orderNo()),conflict);
+                String target=(String)db.one("select device_code from work_order where no=?",alarm.get("order_no")).get("device_code");
+                allow(db.allowed(actor,target));
+                require(target.equals(input.deviceCode()),conflict);
+            }
             return Map.of("result",Objects.toString(alarm.get("order_no"),"已核查"));
         }
         if("report".equals(input.action()) || "link".equals(input.action())){
@@ -169,12 +187,13 @@ public class MonitorService {
             require(!db.rows("select a.code from device a join device b on a.site_code=b.site_code and a.area=b.area where a.code=? and b.code=?",device,target).isEmpty(),"故障设备不属于测点所在区域");
             if("report".equals(input.action())){
                 no=orders.report(actor,role,Map.of("description",code+" 告警 #"+alarmId+" · "+input.note(),
-                    "deviceCode",target,"category","运行异常","priority",Objects.toString(input.priority(),"普通")),null);
+                    "deviceCode",target,"category","运行异常","priority",Objects.toString(input.priority(),"普通"),
+                    "estimate",Objects.requireNonNullElse(input.estimate(),BigDecimal.ZERO)),null);
             }else{
                 no=input.orderNo();
-                var existing=db.one("select id,reporter,device_code from work_order where no=? for update",no);
+                var existing=db.one("select id,reporter,device_code,order_type from work_order where no=? for update",no);
                 allow(role.equals("CHIEF") || actor.equals(existing.get("reporter")));
-                require(target.equals(existing.get("device_code")),"工单与核查设备不符");
+                require("FAULT".equals(existing.get("order_type")) && target.equals(existing.get("device_code")),"请关联核查设备的故障工单");
                 orders.log(asLong(existing.get("id")),actor,"关联告警",code+" #"+alarmId+" · "+input.note());
             }
         }else require("check".equals(input.action()),"未知核查动作");

@@ -4,7 +4,8 @@ import java.time.*;
 import java.sql.Timestamp;
 import java.util.*;
 import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Controller;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import static cn.opsbridge.Db.*;
@@ -27,7 +28,7 @@ class EnterpriseApi {
         var result=new HashMap<String,Object>();
         if(admin){
             result.put("changes",db.rows("select * from config_revision order by id desc limit 100"));
-            result.put("events",db.rows("select id,target,event_key,state,tries,receipt,last_error,created_at from bridge_outbox order by id desc limit 100"));
+            result.put("events",db.rows("select id,target,event_key,state,tries,receipt,last_error,created_at from bridge_outbox order by case when state='待人工补发' then 0 else 1 end,id desc limit 100"));
             result.put("modes",db.rows("select * from connector_mode"));
         }
         if(Set.of("CHIEF","LEAD","ADMIN").contains(role)){
@@ -116,6 +117,22 @@ class EnterpriseApi {
         db.run("update connector_mode set mode=? where target=?",mode,target);
         change("模拟接口",target,old.get("mode").toString(),mode,a.getName());
     }
+    @GetMapping("/diagnostics/{id}")
+    Map<String,Object> diagnostics(Authentication a,@PathVariable String id){
+        allow(role(a.getName()).equals("ADMIN"));
+        require(id.matches("[a-f0-9-]{36}"),"请填写有效请求编号");
+        return Map.of("audit",db.rows("select actor,route,status,created_at from audit_log where request_id=?",id),
+            "changes",db.rows("select kind,subject,before_value,after_value,actor,changed_at from config_revision where request_id=?",id));
+    }
+
+    @PostMapping("/retry") @Transactional
+    void retry(Authentication a,@RequestBody Map<String,Object> b){
+        allow(role(a.getName()).equals("ADMIN"));
+        int id=positive(b,"id");
+        require(db.jdbc.update("update bridge_outbox set state='待发送',failures=0 where id=? and state='待人工补发'",id)==1,"该事件不在人工补发队列");
+        change("人工补发",String.valueOf(id),"待人工补发","待发送",a.getName());
+    }
+
     @PostMapping("/run")
     void run(Authentication a){
         String role=role(a.getName());
@@ -123,6 +140,8 @@ class EnterpriseApi {
         if(role.equals("ADMIN"))jobs.send();else jobs.scan(a.getName());
     }
     void change(String kind,String subject,String before,String after,String actor){
-        db.run("insert into config_revision(kind,subject,before_value,after_value,actor) values(?,?,?,?,?)",kind,subject,before,after,actor);
+        var request=RequestContextHolder.getRequestAttributes();
+        Object trace=request==null?null:request.getAttribute("requestId",RequestAttributes.SCOPE_REQUEST);
+        db.run("insert into config_revision(kind,subject,before_value,after_value,actor,request_id) values(?,?,?,?,?,?)",kind,subject,before,after,actor,trace);
     }
 }

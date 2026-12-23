@@ -1,11 +1,17 @@
 name: Verify OpsBridge
 on:
+  workflow_dispatch:
   push:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   pull_request:
 permissions:
   contents: read
 jobs:
   build:
+    outputs:
+      index: ${{ steps.package.outputs.index }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,3 +47,61 @@ jobs:
           python3 scripts/import_smoke.py --port 18081 --isolated
           python3 scripts/enterprise_smoke.py --port 18081 --isolated
           python3 scripts/monitor_smoke.py --port 18081 --isolated
+      - name: Online installation and six-role HTTPS rehearsal
+        id: package
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1
+          SITE="$RUNNER_TEMP/online"
+          OPS=deploy/linux/ops.py
+          JAR=server/target/opsbridge-1.0.0-SNAPSHOT.jar
+          python3 "$OPS" --state "$SITE" init --project opsbridge_delivery_test --local-tls
+          python3 "$OPS" --state "$SITE" online "$JAR"
+          python3 "$OPS" --state "$SITE" verify
+          python3 deploy/linux/acceptance.py "$SITE" --new-isolated-run
+          python3 "$OPS" --state "$SITE" stop
+          python3 "$OPS" pack "$JAR" "$RUNNER_TEMP/kit"
+          echo "index=$(sha256sum "$RUNNER_TEMP/kit/checksums.json" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: isolated-package
+          path: ${{ runner.temp }}/kit
+          retention-days: 1
+          compression-level: 1
+  offline:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-package
+          path: kit
+      - name: Install from archive without image pulls on a second runner
+        env:
+          INDEX: ${{ needs.build.outputs.index }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install requests
+          export PYTHONDONTWRITEBYTECODE=1
+          SITE="$RUNNER_TEMP/offline"
+          echo "$INDEX  kit/checksums.json" | sha256sum --check -
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          folder = pathlib.Path("kit")
+          for name, digest in json.loads((folder / "checksums.json").read_text()).items():
+              assert name == pathlib.Path(name).name
+              with (folder / name).open('rb') as stream:
+                  assert hashlib.file_digest(stream, 'sha256').hexdigest() == digest
+          PY
+          python3 kit/ops.py --state "$SITE" init --project opsbridge_delivery_test_final --local-tls
+          python3 kit/ops.py --state "$SITE" offline "$INDEX"
+          python3 kit/ops.py --state "$SITE" verify
+          python3 kit/acceptance.py "$SITE" --new-isolated-run
+          python3 kit/ops.py --state "$SITE" stop
+          python3 kit/ops.py --state "$SITE" up
+          python3 kit/acceptance.py "$SITE"
+          python3 kit/ops.py --state "$SITE" stop

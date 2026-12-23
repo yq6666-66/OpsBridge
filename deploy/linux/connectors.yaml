@@ -1,0 +1,15 @@
+# Explicit opt-in for site-provisioned services. The base network stays internal.
+services:
+  api:
+    networks: [backend, connectors]
+    environment:
+      OPS_AI_ENABLED: ${OB_AI_ENABLED:-false}
+      OPS_AI_ENDPOINT: http://ollama:11434
+      MQTT_URL: ${OB_MQTT_URL:-}
+      MQTT_ENV: ${OB_MQTT_ENV:-}
+      MQTT_USER: ${OB_MQTT_USER:-}
+      MQTT_PASSWORD: ${OB_MQTT_PASSWORD:-}
+networks:
+  connectors:
+    external: true
+    name: ${OB_CONNECTOR_NETWORK:?}

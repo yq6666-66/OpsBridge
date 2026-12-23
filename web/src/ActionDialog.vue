@@ -13,7 +13,7 @@ const compact=ref(false)
 const s=useOps()
 const dialog=ref<HTMLDialogElement>(),action=ref(''),busy=ref(false),error=ref(''),message=ref('')
 const target=ref<Order>(),task=ref<Task>(),pick=ref<Picking>()
-const init=()=>({deviceCode:'',category:'',assignee:'',note:'',period:today(),partCode:'',bin:'A01',qty:1,price:0,priority:"普通",estimate:0,abnormal:false})
+const init=()=>({deviceCode:'',category:'',assignee:'',note:'',period:today(),partCode:'',bin:'A01',qty:1,price:0,priority:"普通",estimate:0,abnormal:false,alarmId:'' as number|''})
 const f=reactive(init())
 const mode=computed(()=>action.value)
 const extras=ref<{partCode:string,bin:string,qty:number}[]>([])
@@ -70,7 +70,8 @@ function request():[string,unknown]{
  const a=action.value, order=target.value!, p=pick.value!
  switch(a){
   case '分配巡检':return ['/inspection-tasks',{deviceCode:f.deviceCode,assignee:f.assignee,period:f.period}]
-  case '巡检反馈':return ['/inspection-tasks/'+task.value!.id+'/results',{priority:f.priority,estimate:f.estimate,deviceCode:f.deviceCode,abnormal:f.abnormal,remark:f.note,category:f.category}]
+  case '巡检反馈':return ['/inspection-tasks/'+task.value!.id+'/results',{priority:f.priority,estimate:f.estimate,deviceCode:f.deviceCode,abnormal:f.abnormal,remark:f.note,category:f.category,
+     ...(f.abnormal&&f.alarmId!==''?{alarmId:f.alarmId}:{})}]
   case '提交报修':return ['/work-orders',{deviceCode:f.deviceCode,priority:f.priority,estimate:f.estimate,description:f.note,category:f.category}]
   case '申请领料':return ['/pickings',{orderId:order.id,items:[{partCode:f.partCode,bin:f.bin,qty:f.qty},...extras.value]}]
   case '新增入库':return ['/receipts',{partCode:f.partCode,bin:f.bin,qty:f.qty,price:f.price}]
@@ -133,6 +134,10 @@ defineExpose({open,check})
    <label>现场设备编号<input v-model.trim="f.deviceCode" required placeholder="扫码或手动输入设备编码"></label>
    <Scan @code="f.deviceCode=$event"/>
    <label>巡检结果<select v-model="f.abnormal"><option :value="false">正常</option><option :value="true">异常并报修</option></select></label>
+   <label v-if="f.abnormal">关联告警编号（可选）
+    <input type="number" min="1" step="1" v-model.number="f.alarmId" placeholder="同一异常请填写已确认的告警编号">
+    <small v-if="f.alarmId">将核对同区测点及本人任务，若已有关联工单则沿用原单，不改动原审批信息。</small>
+   </label>
   </template>
   <label v-if="mode==='提交报修'||(task&&f.abnormal)">故障分类
    <select v-model="f.category" required><option v-for="c in enabled" :key="c.name">{{c.name}}</option></select>

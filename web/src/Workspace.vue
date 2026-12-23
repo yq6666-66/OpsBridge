@@ -56,6 +56,10 @@ function pickActions(p:Picking):string[]{
 }
 const orders=computed(()=>[...s.db.orders].sort((a,b)=>b.id-a.id))
 const needs=computed(()=>orders.value.filter(o=>actions(o).some(a=>a!=='改派')))
+const sortedTasks=computed(()=>[...s.db.tasks].sort((a,b)=>{
+ const pending=Number(b.status==='待巡检')-Number(a.status==='待巡检')
+ return pending||(a.status==='待巡检'?a.period.localeCompare(b.period)||a.id-b.id:b.id-a.id)
+}))
 const tasks=computed(()=>s.db.tasks.filter(t=>t.status==='待巡检'))
 const picks=computed(()=>s.db.pickings.filter(p=>pickActions(p).some(a=>a!=='撤回')))
 const latest=computed(()=>[...s.db.inbox].sort((a,b)=>b.id-a.id))
@@ -220,7 +224,7 @@ async function toggle(u:{enabled:boolean,name:string,username?:string}){
      </button>
     </template>
     <template v-else-if="page==='tasks'">
-     <div class="entry" v-for="t in s.db.tasks.filter(t=>accepts(t.status)&&matches(t.deviceCode,s.device(t.deviceCode)?.name,t.period))" :key="t.id">
+     <div class="entry" v-for="t in sortedTasks.filter(t=>accepts(t.status)&&matches(t.deviceCode,s.device(t.deviceCode)?.name,t.period))" :key="t.id">
       <div class="grow"><strong>{{t.deviceCode}} {{s.device(t.deviceCode)?.name}}</strong><small>#{{t.id}} · {{s.device(t.deviceCode)?.area}} · {{t.period}} · {{s.name(t.assignee)}}</small>{{t.remark}}</div>
       <span class="tag" :class="tone(t.status)">{{t.status}}</span>
       <button class="primary" v-if="t.assignee===s.user?.username&&t.status==='待巡检'" @click="act?.open('巡检反馈',{task:t})">执行巡检</button>

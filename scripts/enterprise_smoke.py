@@ -98,6 +98,22 @@ def run(port):
     ack=send()[0]
     require(ack["state"]=="已确认" and ack["id"]==event["id"] and ack["receipt"]==send()[0]["receipt"],"凭证变更")
     passed("ERP 断连、回执丢失与原事件恢复")
+    def wecom(value):
+        admin.call("/enterprise/mode",dict(target="WECOM",mode=value))
+    wecom("断连")
+    trace=admin.call("/enterprise")["changes"][0]["request_id"]
+    require(admin.call("/enterprise/diagnostics/"+trace)["changes"][0]["kind"]=="模拟接口","请求关联失效")
+    patrol.call("/enterprise/diagnostics/"+trace,expect=(403,))
+    report(patrol,10)
+    for _ in range(3):
+        send()
+    failed=next(e for e in admin.call("/enterprise")["events"] if e["target"]=="WECOM" and e["state"]=="待人工补发")
+    wecom("正常")
+    admin.call("/enterprise/retry",dict(id=failed["id"]))
+    admin.call("/enterprise/retry",dict(id=failed["id"]),expect=(409,))
+    send()
+    require(one(admin.call("/enterprise")["events"],id=failed["id"])["state"]=="已确认","人工补发失败")
+    passed("T10 请求诊断权限及 T21 断连耗尽后原事件人工补发")
     user=dict(username="setup",site="MAIN",warehouse="WH01",area="*",minutes=30)
     setup=login("setup")
     setup.call("/imports",expect=(403,))

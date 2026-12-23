@@ -35,10 +35,18 @@ class WorkOrders {
         return Long.toString(id);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     String inspect(String actor,String role,long id,Map<String,Object> input){
         allow(role.equals("PATROL"));
+        if(input.get("alarmId")!=null){
+            Object raw=input.get("alarmId");
+            require((raw instanceof Integer || raw instanceof Long) && ((Number)raw).longValue()>0,
+                    "告警编号无效");
+            return jointInspection(actor,role,id,((Number)raw).longValue(),input);
+        }
         var task=db.one("select * from inspection_task where id=? for update",id);
         allow(actor.equals(task.get("assignee")));
+        allow(db.allowed(actor,(String)task.get("device_code")));
         require("待巡检".equals(task.get("status")),"任务已提交，请查看处理记录");
         String code=text(input,"deviceCode"), remark=text(input,"remark");
         require(code.equals(task.get("device_code")),"扫码设备与巡检任务不匹配");
@@ -46,6 +54,52 @@ class WorkOrders {
         db.run("update inspection_task set status=?,remark=? where id=?",abnormal?"已报修":"正常",remark,id);
         db.finish("TASK"+code+task.get("period"));
         return abnormal?report(actor,role,input,id):"正常";
+    }
+
+    // Both entry points take the same locks in the same order. The source IDs, not
+    // an approximate time or a matching device description, establish identity.
+    private String jointInspection(String actor,String role,long taskId,long alarmId,Map<String,Object> input){
+        String code=text(input,"deviceCode"), note=text(input,"remark");
+        require(Boolean.TRUE.equals(input.get("abnormal")) && note.length()<=500,
+                "请确认巡检异常并填写不超过 500 字的现场结论");
+        var alarm=db.one("select * from monitor_alarm where id=? for update",alarmId);
+        var task=db.one("select * from inspection_task where id=? for update",taskId);
+        allow(actor.equals(task.get("assignee")) && db.allowed(actor,code));
+        require(code.equals(task.get("device_code")),"扫码设备与巡检任务不匹配");
+        String point=(String)alarm.get("point_code");
+        String source=(String)db.one("select device_code from monitor_point where code=?",point).get("device_code");
+        allow(db.allowed(actor,source));
+        require(!db.rows("""
+            select d.code from device d join device p on p.site_code=d.site_code and p.area=d.area
+            where d.code=? and p.code=?
+            """,code,source).isEmpty(),"故障设备不属于测点所在区域");
+        require(alarm.get("acknowledged_ms")!=null,"请先确认告警");
+        String conflict="巡检与告警已有不同处理记录，请人工核查原单";
+        String linked=(String)alarm.get("order_no");
+        require(alarm.get("checked_by")==null || linked!=null,conflict);
+        boolean fresh="待巡检".equals(task.get("status"));
+        require(fresh || "已报修".equals(task.get("status")),conflict);
+        String previous=fresh?null:(String)db.one("select no from work_order where task_id=? for update",taskId).get("no");
+        require(linked==null || previous==null || linked.equals(previous),conflict);
+        String no=linked!=null?linked:previous;
+        if(no==null)no=report(actor,role,input,taskId);
+        var order=db.one("select id,reporter,device_code,task_id,order_type from work_order where no=? for update",no);
+        allow(actor.equals(order.get("reporter")));
+        require(code.equals(order.get("device_code")) && "FAULT".equals(order.get("order_type")),conflict);
+        long id=((Number)order.get("id")).longValue();
+        if(order.get("task_id")==null){
+            db.run("update work_order set task_id=? where id=?",taskId,id);
+            log(id,actor,"关联巡检","巡检 #"+taskId+" · "+note);
+        }else require(((Number)order.get("task_id")).longValue()==taskId,conflict);
+        if(fresh){
+            db.run("update inspection_task set status='已报修',remark=? where id=?",note,taskId);
+            db.finish("TASK"+code+task.get("period"));
+        }
+        if(linked==null){
+            db.run("update monitor_alarm set checked_by=?,conclusion=?,order_no=? where id=?",actor,note,no,alarmId);
+            log(id,actor,"关联告警",point+" #"+alarmId+" · "+note);
+        }
+        return no;
     }
 
     String report(String actor,String role,Map<String,Object> input,Long task){

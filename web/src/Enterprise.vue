@@ -6,6 +6,12 @@ import {ElMessage} from 'element-plus'
 const s=useOps(),page=String(useRoute().params.page)
 type Row=Record<string,string>
 const state=ref<Record<string,Row[]>>({}),busy=ref(false),error=ref('')
+const requestId=ref(''),trace=ref<Record<string,Row[]>>()
+async function diagnostics(){
+ trace.value=undefined;error.value=''
+ try{trace.value=await s.call('/enterprise/diagnostics/'+encodeURIComponent(requestId.value))}
+ catch(e){error.value=feedback(e)}
+}
 const chosen=ref(''),asset=ref('')
 const grant=reactive({site:'MAIN',area:'*',warehouse:'WH01',price:false,minutes:0,multi:false})
 const registration=reactive({code:'',name:'',model:'',area:'A区'})
@@ -47,7 +53,13 @@ const elapsed=(r:Row,key:string)=>r[key]?Math.floor((Date.parse(r[key])-Date.par
    </div>
    <div class="row"><label><input type="checkbox" v-model="grant.price"> 查看价格</label><label><input type="checkbox" v-model="grant.multi"> 可切换两个园区</label><button class="primary" :disabled="busy">保存授权</button></div>
   </form>
-  <article class="card"><h2>变更记录</h2><div v-for="r in state.changes" :key="r.id" class="entry"><div><strong>{{r.kind}} · {{r.subject}}</strong><p>{{r.before_value}} → {{r.after_value}}</p><small>{{r.actor}} · {{stamp(r.changed_at)}}</small></div></div><p v-if="!state.changes?.length">暂无配置变更</p></article>
+  <article class="card"><h2>按请求编号核查</h2>
+    <form class="fields" @submit.prevent="diagnostics"><label>请求编号<input v-model.trim="requestId" required placeholder="复制操作日志中的请求编号"/></label><button>查询</button></form>
+    <template v-if="trace"><p v-if="!trace.audit?.length">未找到请求</p>
+    <p v-for="r in trace.audit" :key="r.route">{{stamp(r.created_at)}} · {{r.actor}} · {{r.route}} · {{r.status}}</p>
+    <p v-for="r in trace.changes" :key="r.subject">{{r.kind}} · {{r.subject}} · {{r.before_value}} → {{r.after_value}}</p></template>
+  </article>
+  <article class="card"><h2>变更记录</h2><div v-for="r in state.changes" :key="r.id" class="entry"><div><strong>{{r.kind}} · {{r.subject}}</strong><p>{{r.before_value}} → {{r.after_value}}</p><small>{{r.actor}} · {{stamp(r.changed_at)}} · {{r.request_id}}</small></div></div><p v-if="!state.changes?.length">暂无配置变更</p></article>
  </template>
  <template v-if="page==='assets'">
   <form v-if="opening" class="card" @submit.prevent="send('assets',{...registration,action:'采购登记'})">
@@ -73,7 +85,7 @@ const elapsed=(r:Row,key:string)=>r[key]?Math.floor((Date.parse(r[key])-Date.par
   <article class="card"><h2>本地模拟端</h2><p>模拟库存交换与企业微信回执，事件不会发送至真实企业。</p>
    <div v-for="m in state.modes" :key="m.target" class="entry"><strong class="grow">{{m.target==='ERP'?'ERP 库存交换':'企业微信通知'}}</strong><select :value="m.mode" @change="send('mode',{target:m.target,mode:($event.target as HTMLSelectElement).value})"><option>正常</option><option>断连</option><option>回执丢失</option></select></div>
   </article>
-  <article class="card"><h2>投递记录</h2><div v-for="e in state.events" :key="e.id" class="entry"><div class="grow"><strong>{{e.target}} · {{e.event_key}}</strong><small>{{stamp(e.created_at)}} · 尝试 {{e.tries}} 次 · {{e.receipt||'未收到回执'}} {{e.last_error?' · 上次异常 '+e.last_error:''}}</small></div><span class="tag" :class="e.state==='已确认'?'ok':'warn'">{{e.state}}</span></div><p v-if="!state.events?.length">暂无投递记录</p></article>
+  <article class="card"><h2>投递记录</h2><div v-for="e in state.events" :key="e.id" class="entry"><div class="grow"><strong>{{e.target}} · {{e.event_key}}</strong><small>{{stamp(e.created_at)}} · 尝试 {{e.tries}} 次 · {{e.receipt||'未收到回执'}} {{e.last_error?' · 上次异常 '+e.last_error:''}}</small></div><span class="tag" :class="e.state==='已确认'?'ok':'warn'">{{e.state}}</span><button v-if="e.state==='待人工补发'" :disabled="busy" @click="send('retry',{id:Number(e.id)})">重新排队</button></div><p v-if="!state.events?.length">暂无投递记录</p></article>
  </template>
 </div>
 </template>

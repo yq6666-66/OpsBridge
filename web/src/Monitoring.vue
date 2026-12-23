@@ -105,7 +105,10 @@ function select(p:Point){
 const panel=ref<HTMLDialogElement>(),mode=ref(''),alarm=ref<EventRow>()
 const cfg=reactive({low:0,high:1,cycles:3,revision:0})
 const field=reactive({code:'',metric:'',unit:'',x:50,y:50,deviceCode:''})
-const form=reactive({deviceCode:'',action:'check',note:'',orderNo:'',priority:'普通'})
+const form=reactive({deviceCode:'',action:'check',note:'',orderNo:'',priority:'普通',taskId:null as number|null,estimate:0})
+const jointTasks=computed(()=>s.db.tasks.filter(t=>t.assignee===s.user?.username &&
+    t.deviceCode===form.deviceCode && ['待巡检','已报修'].includes(t.status)))
+watch(()=>[form.deviceCode,form.action],()=>{form.taskId=null})
 function open(name:string,event?:EventRow){
   failure.value='';mode.value=name;alarm.value=event
   const p=point.value
@@ -114,7 +117,7 @@ function open(name:string,event?:EventRow){
     Object.assign(cfg,{low:0,high:100,cycles:3,revision:0})
   }else if(p){
     Object.assign(cfg,{low:p.low,high:p.high,cycles:p.cycles,revision:p.revision})
-    Object.assign(form,{deviceCode:p.deviceCode,action:'check',note:'',orderNo:'',priority:'普通'})
+    Object.assign(form,{deviceCode:p.deviceCode,action:'check',note:'',orderNo:'',priority:'普通',taskId:null,estimate:0})
   }
   panel.value?.showModal()
 }
@@ -133,7 +136,7 @@ async function write(path:string,data:unknown){
   }finally{busy.value=false}
 }
 function save(){
-  if(mode.value==='核查告警'&&alarm.value)void write('alarms/'+alarm.value.id,form)
+  if(mode.value==='核查告警'&&alarm.value)void write('alarms/'+alarm.value.id,{...form,orderNo:form.action==='link'?form.orderNo:null})
   else if(mode.value==='新增测点')void write('points',{...field,limits:cfg})
   else void write(selected.value+'/rules',cfg)
 }
@@ -284,7 +287,16 @@ onBeforeUnmount(()=>{rev++;window.clearInterval(timer);window.removeEventListene
           <option v-for="d in devices.filter(d=>d.area===point?.area)" :key="d.code" :value="d.code">{{d.code}} · {{d.name}}</option>
         </select></label>
         <label v-if="form.action==='link'">已有工单号<input v-model.trim="form.orderNo" required></label>
-        <label v-if="form.action==='report'">优先级<select v-model="form.priority"><option>普通</option><option>紧急</option></select></label>
+        <template v-if="form.action==='report'">
+          <label v-if="s.role==='PATROL'">本人巡检任务（可选）
+            <select v-model="form.taskId"><option :value="null">仅从告警报修</option>
+              <option v-for="t in jointTasks" :key="t.id" :value="t.id">#{{t.id}} · {{t.period}} · {{t.status}}</option>
+            </select>
+            <small v-if="form.taskId">请先在现场核对设备编号。已报修的任务沿用原单，待巡检的任务将同时记录为异常。</small>
+          </label>
+          <label>优先级<select v-model="form.priority"><option>普通</option><option>紧急</option></select></label>
+          <label>预计费用（元）<input type="number" min="0" step="0.01" required v-model.number="form.estimate"></label>
+        </template>
         <label>核查结论<textarea required v-model.trim="form.note" maxlength="500"/></label>
       </template>
       <template v-else>

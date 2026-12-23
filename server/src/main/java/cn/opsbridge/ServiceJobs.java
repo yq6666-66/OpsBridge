@@ -92,7 +92,8 @@ class ServiceJobs {
         db.run("update bridge_outbox set tries=tries+1 where id=?",id);
         String mode=db.one("select mode from connector_mode where target=?",target).get("mode").toString();
         if(mode.equals("断连")){
-            db.run("update bridge_outbox set last_error='模拟端断连' where id=?",id);return false;
+            db.run("update bridge_outbox set last_error='模拟端断连',state=case when failures>=2 then '待人工补发' else state end,failures=failures+1 where id=?",id);
+            return false;
         }
         var prev=db.rows("select receipt from simulated_receipt where target=? and event_key=?",target,key);
         String receipt;
