@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 
 parser=argparse.ArgumentParser()
 parser.add_argument("--port",required=True,type=int)
@@ -34,11 +34,13 @@ with sync_playwright() as pw:
             page.locator(".account").click()
             page.locator(".switcher button").filter(has=page.get_by_text(role,exact=True)).click()
             page.wait_for_load_state("networkidle")
-            page.locator(".account").wait_for()
+        title={"chief":"运维主管","admin":"系统管理员","patrol":"巡检员","tech":"维修员","store":"仓管员","qa":"验收员","summary":"汇总查看"}[role]
+        expect(page.locator(".account")).to_contain_text(title,timeout=15000)
         for route in routes.split():
             page.goto(base+"#/"+route)
             page.wait_for_timeout(320)
             page.wait_for_load_state("networkidle")
+            expect(page.locator(".account")).to_contain_text(title)
             if route=="assistant":
                 page.locator(".kb form button").click()
                 page.locator(".kb details").first.wait_for()
