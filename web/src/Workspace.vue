@@ -178,7 +178,10 @@ async function toggle(u:{enabled:boolean,name:string,username?:string}){
  </div>
  <div v-if="asset" class="card pad row between space">
   <div><h1>{{asset.name}} <span class="tag" :class="tone(asset.status)">{{asset.status}}</span></h1><p>{{asset.code}} · {{asset.area}} · {{asset.model}}</p>
-   <button v-if="canReport" class="primary" @click="act?.open('提交报修',{device:asset.code})">提交报修</button>
+   <div class="row">
+    <button v-if="canReport" class="primary" @click="act?.open('提交报修',{device:asset.code})">提交报修</button>
+    <RouterLink class="button" v-if="['CHIEF','LEAD','PATROL','TECH','QA'].includes(s.role)" :to="'/map/'+encodeURIComponent(asset.code)">场馆定位</RouterLink>
+   </div>
   </div>
   <img :src="qr" :alt="asset.code+' 设备二维码'" width="116" height="116">
  </div>
@@ -227,6 +230,7 @@ async function toggle(u:{enabled:boolean,name:string,username?:string}){
      <div class="entry" v-for="t in sortedTasks.filter(t=>accepts(t.status)&&matches(t.deviceCode,s.device(t.deviceCode)?.name,t.period))" :key="t.id">
       <div class="grow"><strong>{{t.deviceCode}} {{s.device(t.deviceCode)?.name}}</strong><small>#{{t.id}} · {{s.device(t.deviceCode)?.area}} · {{t.period}} · {{s.name(t.assignee)}}</small>{{t.remark}}</div>
       <span class="tag" :class="tone(t.status)">{{t.status}}</span>
+      <RouterLink v-if="t.status==='待巡检'" class="button" :to="'/map/'+encodeURIComponent(t.deviceCode)" :aria-label="t.deviceCode+' 场馆定位'">定位</RouterLink>
       <button class="primary" v-if="t.assignee===s.user?.username&&t.status==='待巡检'" @click="act?.open('巡检反馈',{task:t})">执行巡检</button>
      </div>
     </template>

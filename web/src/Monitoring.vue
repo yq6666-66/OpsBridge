@@ -31,6 +31,8 @@ const fmt=(ms:number|null|undefined)=>ms==null?'—':stamp(new Date(ms).toISOStr
 const areas=computed(()=>Array.from(new Set(s.db.devices.map(d=>d.area))))
 const points=computed(()=>snap.value?.points.filter(p=>!area.value||p.area===area.value)||[])
 const devices=computed(()=>snap.value?.devices.filter(d=>!area.value||d.area===area.value)||[])
+const requested=computed(()=>map.value?String(route.params.id||''):'')
+const targetDevice=computed(()=>devices.value.find(d=>d.code===requested.value))
 const unlocated=computed(()=>devices.value.filter(d=>!points.value.some(p=>p.deviceCode===d.code)))
 const point=computed(()=>points.value.find(p=>p.code===selected.value))
 const alarmList=computed(()=>snap.value?.alarms.filter(a=>a.code===selected.value)||[])
@@ -79,7 +81,7 @@ async function load(reset=false){
     const data=s.role==='SUMMARY'?undefined:await s.call<Snapshot>('/monitor')
     if(token!==rev)return
     const list=data?.points.filter(p=>!area.value||p.area===area.value)||[]
-    let chosen=list.find(p=>p.code===selected.value) || list.find(p=>p.code==='T-01')||list[0]
+    const chosen=list.find(p=>p.code===selected.value) || (requested.value?list.find(p=>p.deviceCode===requested.value):list.find(p=>p.code==='T-01')||list[0])
     const detail=!screen.value&&!map.value&&chosen?await s.call<History>('/monitor/'+chosen.code+'/history'):undefined
     const report=screen.value?await s.call<Metrics>('/monitor/metrics?'+new URLSearchParams({area:area.value,from:from.value,to:to.value})):undefined
     if(token!==rev)return
@@ -140,7 +142,7 @@ function save(){
   else if(mode.value==='新增测点')void write('points',{...field,limits:cfg})
   else void write(selected.value+'/rules',cfg)
 }
-watch([page,area],()=>{panel.value?.close();void load(true)})
+watch([page,area,requested],()=>{selected.value='';panel.value?.close();void load(true)})
 watch(()=>s.db.devices.map(d=>d.code).join(','),()=>{area.value='';void load(true)})
 function resize(){graph?.resize()}
 onMounted(()=>{
@@ -187,7 +189,7 @@ onBeforeUnmount(()=>{rev++;window.clearInterval(timer);window.removeEventListene
         <article v-if="snap" class="signals">
           <h2>当前测点 · {{points.filter(p=>p.activeId).length}} 个活动告警</h2>
           <div class="row" v-for="p in points" :key="p.code">
-            <div><b>{{p.metric}}</b><small>{{p.code}} · {{p.area}}</small></div>
+            <div><b>{{p.metric}}</b><small>{{p.code}} · {{p.deviceCode}} · {{p.area}}</small></div>
             <span>{{p.latest??'—'}} {{p.unit}}</span><span :class="color(p)">{{p.state}}{{p.state==='断报'&&p.activeId?' · 告警未恢复':''}}</span>
           </div>
           <p v-if="!points.length">当前范围没有监测点</p>
@@ -204,6 +206,11 @@ onBeforeUnmount(()=>{rev++;window.clearInterval(timer);window.removeEventListene
   </template>
   <template v-else-if="snap&&map">
     <article>
+      <p v-if="requested&&!targetDevice" class="warning" role="status">当前范围内未找到设备，请核对园区和区域。</p>
+      <p v-else-if="targetDevice&&unlocated.some(d=>d.code===requested)" class="warning" role="status">
+       {{targetDevice.code}} · {{targetDevice.name}} 未定位，尚无关联测点。
+       <RouterLink :to="'/devices/'+encodeURIComponent(requested)">返回设备台账</RouterLink>
+      </p>
       <div class="plan">
         <div class="zone z1">A 区</div><div class="zone z2">B 区</div>
         <div class="zone z3">设备间</div><div class="zone z4">通行区</div>

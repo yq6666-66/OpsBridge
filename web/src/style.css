@@ -16,7 +16,7 @@ strong,b,h1,h2{font-weight:650}
 svg{width:18px;height:18px;stroke-width:1.8;flex-shrink:0}
 a{color:var(--brand);text-decoration:none}
 a svg{vertical-align:middle}
-button,input,textarea,select,.button{font:inherit;color:inherit;border-radius:8px;background:white;border:1px solid #8596ab}
+button,input,textarea,select,.button{font:inherit;color:inherit;border-radius:8px;background:white;border:1px solid #70829a}
 input,select,textarea{padding:7px 12px;min-height:38px;width:100%;min-width:0;outline-offset:2px}
 textarea{resize:vertical}
 button,.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:6px 16px;cursor:pointer;transition:background .16s,color .16s;font-weight:550}
@@ -194,6 +194,12 @@ th{background:#f3f6fa;color:var(--muted)}
  .actions{position:fixed;bottom:0;left:0;right:0;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--rule);z-index:8;background:white}
  .actions button{flex:1;min-height:48px}
  .icon,button,input,select,.button,nav a{min-height:44px}
+ .icon{width:44px;min-width:44px}
+ .crumb{min-width:0;white-space:nowrap;overflow:hidden}
+ .crumb strong{overflow:hidden;text-overflow:ellipsis}
+ .right{flex-shrink:0}
+ dialog .van-button--primary{background:#165bcc;border-color:#165bcc}
+ .entry>.row{flex-wrap:wrap}
  form .end button{flex:1;min-height:48px;border-radius:8px}
  dialog{padding:14px 18px 20px}
  .filters .search{min-width:130px}
