@@ -23,9 +23,9 @@ class Client:
         self.session.headers.update({"X-CSRF-TOKEN":data["csrf"]})
         self.change=data["user"]["mustChange"]
 
-    def call(self, path, **kw):
+    def call(self, path, *, key=None, **kw):
         response=self.session.request("POST" if kw else "GET", self.root+"/"+path,
-                                      headers={"Idempotency-Key":str(uuid4())},timeout=20,**kw)
+                                      headers={"Idempotency-Key":key or str(uuid4())},timeout=20,**kw)
         response.raise_for_status()
         if not response.content:
             return None
@@ -37,20 +37,66 @@ class Client:
         return self.call("workspace")
 
 
+def multi_warehouse(users, create):
+    """Post ten units in the auxiliary warehouse, receive eight in the east and replay the same request."""
+    from hashlib import sha256
+    from base64 import b64decode
+    chief,store,east=[users[n] for n in ("chief","store","eaststore")]
+    code="SP-IMP01"
+    def create_id(path,body):
+        return int(store.call(path,json=body)["result"].split(" · ")[0].split("-")[1])
+    if create:
+        # A generated 1 px PNG fixture. Only the sanitized attachment is expected in the backup.
+        png=b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+        chief.call("asset-life/P-IMP01/images",data={"label":"Synthetic plate"},files={"file":("plate.png",png,"image/png")})
+        store.call("suppliers",json=dict(name="Fixture",partCode=code,quote=13,leadDays=3,enabled=True))
+        vendor,=store.call("supply")["suppliers"]
+        pid=create_id("supply/purchases",dict(warehouse="WH02",bin="A02",supplierId=vendor["id"],qty=10,price=13))
+        chief.call(f"supply/purchases/{pid}",json=dict(action="批准",version=1))
+        store.call(f"supply/purchases/{pid}",json=dict(action="收货",qty=10,version=2))
+        tid=create_id("supply/transits",dict(source="WH02",target="WH03",partCode=code,fromBin="A02",toBin="B01",qty=10))
+        chief.call(f"supply/transits/{tid}",json=dict(action="批准",version=1))
+        store.call(f"supply/transits/{tid}",json=dict(action="发货",version=2))
+    photo,=chief.call("asset-life/P-IMP01")["images"]
+    check(sha256(chief.call("asset-life/P-IMP01/images/"+str(photo["id"]))).hexdigest()==photo["digest"],
+          "Asset checksum mismatch")
+    transfer,=chief.call("supply")["transfers"]
+    path="supply/transits/"+str(transfer["id"])
+    if not create:
+        check(transfer["status"]=="差异待查" and transfer["received"]==8,"Missing restored discrepancy")
+    def receive():
+        return east.call(path,key="acceptance-short-receipt",json=dict(action="签收",version=3,qty=8,note="缺少两件"))
+    check(receive()==receive(),"Receipt replay mismatch")
+    result,=chief.call("supply")["transfers"]
+    check(result["status"]=="差异待查" and result["qty"]==10 and result["received"]==8
+          and result["amount"]==130 and result["receivedAmount"]==104 and len(chief.call(path))==4,
+          "Unexpected transit quantity, amount or history")
+    balance,=east.call("materials")["balances"]
+    check(balance["warehouse"]=="WH03" and balance["qty"]==8 and balance["amount"]==104,"East stock mismatch")
+    return {"asset_digest_checked":True,"received":8,"received_amount":104,
+            "frozen_in_transit":2,"transit_amount":26,"transfer_events":4}
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("state",type=Path)
     p.add_argument("--new-isolated-run",action="store_true")
+    p.add_argument("--v3",action="store_true",help="Exercise three warehouses and a frozen short receipt")
     a=p.parse_args()
     cfg=read(a.state/"config.json")
     projects={"opsbridge_delivery_test","opsbridge_delivery_test_upgrade",
               "opsbridge_delivery_test_final","opsbridge_delivery_test_rc2",
               "opsbridge_delivery_test_rc2_upgrade","opsbridge_delivery_test_rc3",
               "opsbridge_delivery_test_rc4"}
+    if a.v3:
+        projects={"opsbridge_delivery_test_v3","opsbridge_delivery_test_v3_online","opsbridge_delivery_test_v3_replay"}
+        check(cfg.get("OB_JOBS")=="false","V3 fixture requires --isolated")
     check(cfg["OB_PROJECT"] in projects and cfg["OB_LISTEN"]=="127.0.0.1",
           "Dedicated loopback test project required")
     root="https://127.0.0.1:"+cfg["OB_PORT"]+"/api/v1"
     accounts=["admin","chief","tech","store","patrol","qa1"]
+    if a.v3:
+        accounts.append("eaststore")
     f=a.state/"test-credentials.json"
     if a.new_isolated_run:
         import os
@@ -62,14 +108,19 @@ def main():
         initial=cfg["OB_BOOTSTRAP"] if name=="admin" else secrets.token_hex(20)
         if a.new_isolated_run:
             if name!="admin":
-                users["admin"].call("users",json=dict(username=name,name="Test "+name,role="QA" if name=="qa1" else name.upper(),
+                role={"qa1":"QA","eaststore":"STORE"}.get(name,name.upper())
+                users["admin"].call("users",json=dict(username=name,name="Test "+name,role=role,
                                                         department="Test",password=initial))
+                if a.v3 and name in {"chief","store","eaststore"}:
+                    east=name=="eaststore"
+                    users["admin"].call("enterprise/scope",json=dict(username=name,site="EAST" if east else "MAIN",
+                              area="*",warehouse="WH03" if east else "*",price=True,multi=name=="chief"))
             session=Client(root,name,initial,a.state)
             check(session.change,"Set up a fresh delivery test project")
             session.call("password",json={"current":initial,"replacement":passwords[name]})
         users[name]=Client(root,name,passwords[name],a.state)
         check(not users[name].change,"Unexpected password prompt")
-    admin,chief,tech,store,patrol,qa=[users[x] for x in accounts]
+    admin,chief,tech,store,patrol,qa=[users[x] for x in accounts[:6]]
     if a.new_isolated_run:
         for kind in ("DEVICE","PART","OPENING"):
             binary=admin.call("imports/templates/"+kind+"?sample=true")
@@ -104,10 +155,12 @@ def main():
     warehouse=store.ws()
     check(len(workflow["orders"])==1 and workflow["orders"][0]["status"]=="已验收","Unexpected order")
     check(len(workflow["tasks"])==1 and workflow["tasks"][0]["status"]=="已报修","Unexpected task")
-    check(len(warehouse["stock"])==1 and warehouse["stock"][0]["qty"]==2,"Stock mismatch")
+    main_stock=[r for r in warehouse["stock"] if r.get("warehouse","WH01")=="WH01"]
+    check(len(main_stock)==1 and main_stock[0]["qty"]==2,"Stock mismatch")
     issues=[line for line in warehouse["ledger"] if line["delta"]==-1]
     check(len(issues)==1,"Issue mismatch")
-    print(json.dumps({"six_logins":True,"order":workflow["orders"][0]["no"],
+    extra=multi_warehouse(users,a.new_isolated_run) if a.v3 else {}
+    print(json.dumps({"six_logins":True,"login_count":len(accounts),**extra,"order":workflow["orders"][0]["no"],
                       "task":workflow["tasks"][0]["id"],"issue":issues[0]["voucher"],"balance":2}))
 
 

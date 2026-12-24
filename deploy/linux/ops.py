@@ -16,7 +16,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-FILES = ("ops.py", "recovery.py", "acceptance.py", "gateway.conf", "compose.yaml", "prometheus.yml",
+FILES = ("ops.py", "recovery.py", "acceptance.py", "drill_v3.py", "gateway.conf", "compose.yaml", "prometheus.yml",
          "datasource.yml", "images.json", "Dockerfile", "connectors.yaml")
 BASE = ("database", "cache", "gateway", "api")
 MONITOR = ("prometheus", "grafana", "node")

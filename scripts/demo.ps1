@@ -1,4 +1,4 @@
-param([switch]$Rebuild, [switch]$LocalAI, [int]$Port=18080)
+param([switch]$Rebuild, [switch]$LocalAI, [int]$Port=18080,[switch]$V3)
 $ErrorActionPreference='Stop'
 $homeDir=Join-Path $env:LOCALAPPDATA 'OpsBridge'
 if(Test-Path (Join-Path $homeDir 'jdk/bin/java.exe')){
@@ -20,7 +20,18 @@ try {
     if(!$env:OPS_DB_PASSWORD){throw 'Missing OPS_DB_PASSWORD'}
     Invoke-OpsCommand docker @('compose','-f','deploy/compose.yaml','up','-d','--wait')
     $jar='server/target/opsbridge-1.0.0-SNAPSHOT.jar'
+    if($V3 -and !$Rebuild){
+        $jar='runtime/v3rc.jar'
+        if(Test-Path $jar){
+            $sha=[Security.Cryptography.SHA256]::Create()
+            $stream=[IO.File]::OpenRead((Join-Path $PWD $jar))
+            try {$digest=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')}
+            finally {$stream.Dispose();$sha.Dispose()}
+            if($digest -ne '631F9D832335E0B9A756CC2E5D7F8BE7DAAA13D3734F3C81822ECD0F7EE46CA4'){throw 'Candidate JAR mismatch. Run demo-v3.cmd -Rebuild from source.'}
+        } else {$Rebuild=$true}
+    }
     if($Rebuild -or !(Test-Path $jar)){
+        $jar='server/target/opsbridge-1.0.0-SNAPSHOT.jar'
         Push-Location web
         try {
             Invoke-OpsCommand pnpm.cmd @('install','--frozen-lockfile')
@@ -30,12 +41,13 @@ try {
         try {Invoke-OpsCommand .\mvnw.cmd @('-B','-ntp','-Pwith-web','clean','package')}
         finally {Pop-Location}
     }
-    @'
-CREATE DATABASE IF NOT EXISTS opsbridge_enterprise CHARACTER SET utf8mb4;
-GRANT ALL PRIVILEGES ON opsbridge_enterprise.* TO 'opsbridge'@'%';
-'@ | docker compose -f deploy/compose.yaml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'
+    $database=if($V3){'opsbridge_v3_demo'}else{'opsbridge_enterprise'}
+    @"
+CREATE DATABASE IF NOT EXISTS $database CHARACTER SET utf8mb4;
+GRANT ALL PRIVILEGES ON $database.* TO 'opsbridge'@'%';
+"@ | docker compose -f deploy/compose.yaml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'
     if($LASTEXITCODE){ throw 'Unable to prepare the isolated local demo database' }
-    $env:OPS_DATABASE='opsbridge_enterprise'
+    $env:OPS_DATABASE=$database
     $env:OPS_SEED='true'
     $env:OPS_DEMO='true'
     if($LocalAI){
