@@ -44,7 +44,7 @@ public class StockService {
 
     private Map<String,Object> order(String actor,long id,boolean owner){
         var w=db.one("select * from work_order where id=? for update",id);
-        allow(db.allowed(actor,(String)w.get("device_code")) && db.warehouse(actor,MAIN));
+        allow(db.allowed(actor,(String)w.get("device_code")) && !db.warehouses(actor).isEmpty());
         if(owner)allow(actor.equals(w.get("assignee")));
         return w;
     }
@@ -55,11 +55,12 @@ public class StockService {
         var w=order(actor,orderId,true);
         require("维修中".equals(w.get("status")),"提交完工后无法申请退料");
         var m=db.one("select * from stock_movement where id=? for update",line);
+        allow(db.warehouse(actor,(String)m.get("warehouse")));
         long reserved=db.jdbc.queryForObject("select coalesce(sum(qty),0) from stock_return where issue_line_id=?",Long.class,line);
         long max=-asLong(m.get("delta"))-reserved;
         require(qty<=max,"超过可退量，可再申请 "+max+" 件");
         long id=db.insert("insert into stock_return(issue_line_id,qty,applicant) values(?,?,?)",line,qty,actor);
-        String recipient=db.materialsReceiver("STORE",actor,(String)w.get("device_code"));
+        String recipient=db.materialsReceiver("STORE",actor,(String)w.get("device_code"),(String)m.get("warehouse"));
         db.notify(recipient,"退料核收 · TH-"+id,orderId,"TH"+id);
         log(orderId,actor,"退料申请","TH-"+id+" · "+m.get("part_code")+" × "+qty);
         return "TH-"+id;
@@ -90,7 +91,8 @@ public class StockService {
         var value=proportion(original,received+qty,issued).subtract(proportion(original,received,issued));
         String code=(String)m.get("part_code"),voucher=voucher("TH");
         accounting.lock(code);
-        accounting.post(actor,MAIN,code,(String)m.get("bin"),qty,value,voucher,"退料",oid,null);
+        allow(db.warehouse(actor,(String)m.get("warehouse")));
+        accounting.post(actor,(String)m.get("warehouse"),code,(String)m.get("bin"),qty,value,voucher,"退料",oid,null);
         db.run("update stock_return set voucher=?,receiver=? where id=?",voucher,actor,id);
         db.finish("TH"+id);
         log(oid,actor,"退料核收","TH-"+id+" · "+voucher);
@@ -100,6 +102,7 @@ public class StockService {
     String transfer(String actor,Map<String,Object> input){
         String source=text(input,"fromWarehouse"),target=text(input,"toWarehouse");
         allow(db.warehouse(actor,source) && db.warehouse(actor,target));
+        require(!source.equals("WH03")&&!target.equals("WH03"),"跨园区请使用在途签收");
         require(!source.equals(target),"请选择不同的调出仓和调入仓");
         String code=text(input,"partCode"),out=bin(text(input,"fromBin")),in=bin(text(input,"toBin"));
         int qty=positive(input,"qty");

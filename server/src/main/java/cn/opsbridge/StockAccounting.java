@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static cn.opsbridge.Db.*;
 
-/** Uses one part lock for both warehouses so opposite transfers cannot deadlock. */
+/** Uses one part lock for all warehouses so opposite transfers cannot deadlock. */
 @Component
 class StockAccounting implements ApplicationRunner {
     static final String MAIN="WH01", AUX="WH02";
@@ -34,6 +34,7 @@ class StockAccounting implements ApplicationRunner {
         return code;
     }
     static String table(String warehouse){
+        if("WH03".equals(warehouse))return "stock_east_bin";
         require(Set.of(MAIN,AUX).contains(warehouse),"仓库不存在");
         return MAIN.equals(warehouse)?"stock":"stock_aux_bin";
     }
@@ -54,7 +55,9 @@ class StockAccounting implements ApplicationRunner {
               on b.part_code=s.part_code and b.warehouse='WH01' where s.qty<>0 and b.part_code is null
             """);
         require(missing.isEmpty(),"存在未提供期初流水的物料，请先核对余额");
-        for(String wh:List.of(MAIN,AUX)){
+        verifyTransit();
+        for(String wh:List.of(MAIN,AUX,"WH03")){
+            require(db.rows("select part_code from (select part_code from "+table(wh)+" where qty<>0 union select part_code from stock_movement where warehouse=?) t where not exists(select 1 from stock_book b where b.warehouse=? and b.part_code=t.part_code)",wh,wh).isEmpty(),"存在未建账库存 · "+wh);
             var drift=db.rows("""
                 select b.part_code from stock_book b
                 left join (select part_code,sum(delta) as units,sum(amount) as cost
@@ -67,6 +70,36 @@ class StockAccounting implements ApplicationRunner {
                 """,wh,wh);
             require(drift.isEmpty(),"库存数量或金额与流水不符 · "+wh+" · "+drift);
         }
+    }
+
+    // Transfer rows and their immutable receipts must agree across restores.
+    private void verifyTransit(){
+        var mismatches=db.rows("""
+            select t.id from stock_transit t
+            left join (select transfer_id,max(version) as latest,count(*) as entries,
+                sum(case when action='发货' then qty else 0 end) as sent,
+                sum(case when action='发货' then amount else 0 end) as sent_cost,
+                sum(case when action in ('签收','补收') then qty else 0 end) as credited,
+                sum(case when action in ('签收','补收') then amount else 0 end) as credited_cost,
+                sum(case when action in ('退回','核销') then qty else 0 end) as resolved,
+                sum(case when action in ('退回','核销') then amount else 0 end) as resolved_cost
+                from transit_event group by transfer_id) e on e.transfer_id=t.id
+            where e.latest is null or e.latest<>t.version or e.entries<>t.version
+              or e.sent<>case when t.sender is null then 0 else t.qty end
+              or e.sent_cost<>t.amount or e.credited<>t.received or e.credited_cost<>t.received_amount
+              or (t.status in ('已退回','已核销','已签收') and
+                 (e.credited+e.resolved<>t.qty or e.credited_cost+e.resolved_cost<>t.amount))
+            limit 1
+            """);
+        require(mismatches.isEmpty(),"调拨单与签收记录不符 · "+mismatches);
+        require(db.rows("""
+            select e.id from transit_event e join stock_transit t on t.id=e.transfer_id
+            left join stock_movement m on m.voucher=e.voucher and m.part_code=t.part_code
+              and m.warehouse=case when e.action in ('发货','退回') then t.source else t.target end
+            where e.action in ('发货','签收','补收','退回') and e.qty>0 and
+              (m.id is null or abs(m.delta)<>e.qty or abs(m.amount)<>e.amount)
+            limit 1
+            """).isEmpty(),"跨园调拨凭证缺失或金额不符");
     }
 
     void lock(String code){

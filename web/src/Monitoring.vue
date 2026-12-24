@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {ref, reactive, computed, onMounted, onBeforeUnmount, nextTick, watch} from 'vue'
+import AlarmPair from './AlarmPair.vue'
 import {useRoute} from 'vue-router'
 import {Activity, CirclePlus, RefreshCw, MapPin, Settings2, X} from '@lucide/vue'
 import {ElMessage} from 'element-plus'
@@ -19,8 +20,10 @@ type Snapshot={now:number,points:Point[],alarms:EventRow[],mqtt:string,devices:{
 type History={samples:{sampledAt:number,receivedAt:number,messageId:string,amount:number,applied:boolean,revision:number,consecutive:number}[],
   gaps:{sinceMs:number,resumedMs:number}[],rules:(Limits&{author:string,starts:number})[]}
 type Metrics={trend:{date:string,created:number,accepted:number}[],devices:number,failed:number,faultRate:number|null,created:number,
+  area:string,areas?:string[],from:string,to:string,overdue:number,measured:number,snapshot?:string,detailCount?:number,
   accepted:number,repairMinutes:number|null,totalMinutes:number|null,timed:number,cost?:number,confirmed?:number,serverTime:string,
-  details?:{id:number,no:string,deviceCode:string,status:string,repair?:number,sla?:number,elapsed?:number,createdAt:string}[]}
+  details?:{id:number,no:string,area:string,deviceCode:string,status:string,repair?:number,sla?:number,elapsed?:number,createdAt:string,
+    response?:number,overdue?:boolean,resolvedAt?:string,material?:number,labor?:number,total?:number}[]}
 const s=useOps(),route=useRoute()
 const page=computed(()=>route.params.page)
 const screen=computed(()=>page.value==='screen'),map=computed(()=>page.value==='map')
@@ -28,7 +31,7 @@ const manager=computed(()=>s.role==='CHIEF'),operator=computed(()=>manager.value
 const snap=ref<Snapshot>(),selected=ref(''),history=ref<History>(),metrics=ref<Metrics>()
 const area=ref(''),loading=ref(false),busy=ref(false),stale=ref(''),failure=ref('')
 const fmt=(ms:number|null|undefined)=>ms==null?'—':stamp(new Date(ms).toISOString())
-const areas=computed(()=>Array.from(new Set(s.db.devices.map(d=>d.area))))
+const areas=computed(()=>Array.from(new Set([...s.db.devices.map(d=>d.area),...(screen.value?metrics.value?.areas??[]:[])])))
 const points=computed(()=>snap.value?.points.filter(p=>!area.value||p.area===area.value)||[])
 const devices=computed(()=>snap.value?.devices.filter(d=>!area.value||d.area===area.value)||[])
 const requested=computed(()=>map.value?String(route.params.id||''):'')
@@ -39,6 +42,37 @@ const alarmList=computed(()=>snap.value?.alarms.filter(a=>a.code===selected.valu
 const color=(p:Point)=>p.state==='正常'?'good':p.activeId!==null?'danger':p.state==='越限观察'?'warn':'idle'
 const from=ref(stamp(new Date(Date.now()-6*86400000).toISOString()).slice(0,10)),to=ref(today())
 const chart=ref<HTMLDivElement>()
+const exporting=ref(false),detailKind=ref('all')
+const shown=computed(()=>metrics.value?.details?.filter(item=>{
+  if(detailKind.value==='overdue')return item.overdue
+  if(detailKind.value==='priced')return item.total!=null
+  if(detailKind.value==='accepted')return item.elapsed!=null
+  return true
+})??[])
+const changedDates=computed(()=>from.value!==metrics.value?.from||to.value!==metrics.value?.to)
+function drill(date:string){
+  from.value=to.value=date
+  detailKind.value='all'
+  void load(true)
+}
+async function exportReport(){
+  const m=metrics.value
+  if(!m?.snapshot||exporting.value||changedDates.value||stale.value)return
+  exporting.value=true
+  try{
+    const query=new URLSearchParams({from:m.from,to:m.to,area:m.area,snapshot:m.snapshot})
+    const blob=await s.call<Blob>('/reports/operations.xlsx?'+query,undefined,undefined,true)
+    if(metrics.value?.snapshot!==m.snapshot||changedDates.value){ElMessage.warning('筛选或数据已变更，请重新导出');return}
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(blob)
+    a.download='运营明细-'+m.from+'-'+m.to+'.xlsx'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  }catch(e){
+    if(e instanceof ApiError && [401,403].includes(e.status))metrics.value=undefined
+    ElMessage.error(feedback(e))
+  }finally{exporting.value=false}
+}
 let graph:ECharts|undefined, rev=0, timer=0
 
 function draw(){
@@ -53,6 +87,11 @@ function draw(){
   }
   if(screen.value&&metrics.value){
     const rows=metrics.value.trend
+    graph.off('click')
+    graph.on('click',event=>{
+      const day=rows[event.dataIndex]
+      if(day&&metrics.value?.details)drill(day.date)
+    })
     graph.setOption({...base,legend:{textStyle:{color:fg}},
       xAxis:{type:'category',data:rows.map(r=>r.date.slice(5))},
       series:[{name:'新增报修',type:'bar',data:rows.map(r=>r.created),itemStyle:{color:'#4ecfc5',borderRadius:[4,4,0,0]}},
@@ -172,18 +211,22 @@ onBeforeUnmount(()=>{rev++;window.clearInterval(timer);window.removeEventListene
       <button class="primary">查询</button>
     </form>
     <template v-if="metrics">
+      <p v-if="changedDates">当前数据为 {{metrics.from}} 至 {{metrics.to}}，请查询后导出。</p>
       <div class="kpis">
         <article><small>设备故障率</small><strong>{{metrics.faultRate===null?'—':metrics.faultRate+'%'}}</strong><small>{{metrics.devices?metrics.failed+' 台故障 / '+metrics.devices+' 台在管':'暂无统计基础'}}</small></article>
         <article><small>报修工单</small><strong>{{metrics.created}}</strong><small>期间通过验收 {{metrics.accepted}} 单</small></article>
         <article><small>平均实际维修</small><strong>{{metrics.repairMinutes??'—'}}</strong><small>分钟 · {{metrics.timed}} 单有维修计时</small></article>
         <article><small>平均报修至验收</small><strong>{{metrics.totalMinutes??'—'}}</strong><small>分钟 · {{metrics.accepted}} 单已验收</small></article>
+        <article><small>修复超时</small><strong>{{metrics.overdue}}</strong><small>{{metrics.measured}} 单有最终提交记录 · 超过 30 分钟</small></article>
         <article v-if="metrics.cost!==undefined"><small>已核定维修费用</small><strong>{{metrics.cost.toFixed(2)}}</strong><small>元 · {{metrics.confirmed}} 单</small></article>
       </div>
       <div class="split">
         <article class="trend">
           <h2>工单趋势</h2><div ref="chart" class="chart" role="img" aria-label="区间内每日新增和验收的故障工单"></div>
           <details><summary>按日核对</summary>
-            <div v-for="t in metrics.trend" :key="t.date" class="row">{{t.date}}<span>新增 {{t.created}}</span><span>验收 {{t.accepted}}</span></div>
+            <div v-for="t in metrics.trend" :key="t.date" class="row">{{t.date}}<span>新增 {{t.created}}</span><span>验收 {{t.accepted}}</span>
+              <button v-if="metrics.details" @click="drill(t.date)">查看当日</button>
+            </div>
           </details>
         </article>
         <article v-if="snap" class="signals">
@@ -195,11 +238,30 @@ onBeforeUnmount(()=>{rev++;window.clearInterval(timer);window.removeEventListene
           <p v-if="!points.length">当前范围没有监测点</p>
         </article>
       </div>
+      <article>
+        <details><summary>指标定义与范围</summary>
+          <p>工单按报修时所在区域统计。故障率按区间内报修且通过审核的故障设备数，除以同期在管设备数。设备按所选范围去重，跨区后各区分母不能直接相加。</p>
+          <p>维修计时累加各次开工或退回至提交的时间。修复从报修计至最终提交，全程计至验收。验收跨日按通过日期计入，未核定的时长不计入均值。</p>
+          <p v-if="metrics.cost!==undefined">费用仅计可查看且已核定的订单，材料按实发减退料金额，加上核定人工费。</p>
+        </details>
+      </article>
       <article v-if="metrics.details">
-        <h2>统计依据</h2><p>最多列出 200 张相关工单。未验收的时长尚未核定。</p>
-        <div class="row" v-for="o in metrics.details" :key="o.id">
-          <div><strong>{{o.no}}</strong><small>{{o.deviceCode}} · {{o.status}}</small></div>
-          <span>维修 {{o.repair??'—'}} 分钟</span><span>修复 {{o.sla??'—'}} 分钟</span><span>全程 {{o.elapsed??'—'}} 分钟</span>
+        <div class="heading"><h2>统计依据</h2>
+          <div class="toolbar">
+            <select aria-label="筛选页面内工单" v-model="detailKind">
+              <option value="all">全部明细</option><option value="accepted">期间验收</option>
+              <option value="overdue">修复超时</option><option v-if="metrics.cost!==undefined" value="priced">已核定费用</option>
+            </select>
+            <button :disabled="loading||exporting||changedDates||!!stale" @click="exportReport">{{exporting?'正在导出':'导出区间明细'}}</button>
+          </div>
+        </div>
+        <p>当前可查 {{metrics.detailCount}} 单，页面最多筛选前 200 单。导出包含区间内全部授权明细。调区后仅可回查当前仍有权限的工单。</p>
+        <p v-if="!shown.length">暂无匹配的工单</p>
+        <div class="row" v-for="o in shown" :key="o.id">
+          <div><RouterLink class="drill-order" :to="'/orders/'+o.id">{{o.no}}</RouterLink><small>{{o.area}} · {{o.deviceCode}} · {{o.status}}</small></div>
+          <div><span>首次响应 {{o.response??'—'}} 分钟</span><small>报修 {{stamp(o.createdAt)}}</small></div>
+          <span>维修 {{o.repair??'—'}} 分钟</span><span :class="{danger:o.overdue}">修复 {{o.sla??'—'}} 分钟</span><span>全程 {{o.elapsed??'—'}} 分钟</span>
+          <div v-if="o.total!=null">¥{{o.total.toFixed(2)}}<small>材料 {{o.material?.toFixed(2)}} · 人工 {{o.labor?.toFixed(2)}}</small></div>
         </div>
       </article>
     </template>
@@ -269,6 +331,7 @@ onBeforeUnmount(()=>{rev++;window.clearInterval(timer);window.removeEventListene
         </details>
       </article>
       <article>
+        <AlarmPair v-if="manager" :key="point.code" :point="point.code" :peers="snap.points.filter(p=>p.area===point?.area&&p.code!==point?.code)"/>
         <h2>告警与现场核查</h2>
         <p v-if="!alarmList.length">暂无告警记录</p>
         <div class="row" v-for="a in alarmList" :key="a.id">
@@ -276,6 +339,7 @@ onBeforeUnmount(()=>{rev++;window.clearInterval(timer);window.removeEventListene
             <b>#{{a.id}} · {{a.direction===1?'高于上限':'低于下限'}} · 极值 {{a.peak}} {{point.unit}}</b>
             <small>触发 {{fmt(a.openedAt)}} · v{{a.revision}}</small>
             <small>{{a.ackAt?'确认 '+fmt(a.ackAt)+' · '+a.acknowledgedBy:'待确认'}} · {{a.restoredAt?'恢复 '+fmt(a.restoredAt):'尚未恢复'}}</small>
+            <p v-if="a.orderNo&&!a.conclusion">规则已关联 {{a.orderNo}} · 请核查现场</p>
             <p v-if="a.conclusion">{{a.conclusion}} {{a.orderNo||''}}</p>
           </div>
           <button v-if="operator&&!a.ackAt" :disabled="busy" @click="write('alarms/'+a.id,{action:'ack'})">确认告警</button>
@@ -340,6 +404,7 @@ onBeforeUnmount(()=>{rev++;window.clearInterval(timer);window.removeEventListene
 .row{padding:13px 0;border-top:1px solid #8794a533;overflow-wrap:anywhere}
 .night{color:#dceefc;background:#091b30;padding:20px;border-radius:16px}
 .night article{background:#102942;border-color:#26435e}
+.night .drill-order{color:#83dfef;text-decoration:underline;text-underline-offset:3px;font-weight:600}
 .night small,.night p,.night label{color:#b1c7d8}
 .night :is(input,select,button:not(.primary)){color:#192f46}
 .night :is(h1,h2){color:white}.night .kpis strong{color:#74efdc}

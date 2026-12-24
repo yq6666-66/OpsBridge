@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import {ref, reactive, onMounted, watch, computed} from 'vue'
+import {ref, reactive, onMounted} from 'vue'
+import OrganizationPanel from './OrganizationPanel.vue'
+import ReviewPolicy from './ReviewPolicy.vue'
 import {useRoute} from 'vue-router'
 import {useOps,stamp,feedback,today} from './store'
 import {ElMessage} from 'element-plus'
@@ -12,12 +14,9 @@ async function diagnostics(){
  try{trace.value=await s.call('/enterprise/diagnostics/'+encodeURIComponent(requestId.value))}
  catch(e){error.value=feedback(e)}
 }
-const chosen=ref(''),asset=ref('')
-const grant=reactive({site:'MAIN',area:'*',warehouse:'WH01',price:false,minutes:0,multi:false})
+const asset=ref(''),org=ref<InstanceType<typeof OrganizationPanel>>(),policyPanel=ref<InstanceType<typeof ReviewPolicy>>()
 const registration=reactive({code:'',name:'',model:'',area:'A区'})
 const period=ref(30),date=ref(today()),opening=ref(false)
-const selected=computed(()=>s.db.users.find(u=>u.username===chosen.value))
-watch(selected,u=>{if(u)Object.assign(grant,{site:u.site,area:u.area,warehouse:u.warehouse,price:!!u.price,multi:!!u.extra,minutes:0})})
 async function load(){
  try{state.value=await s.call('/enterprise');error.value=''}catch(e){error.value=feedback(e)}
 }
@@ -38,21 +37,12 @@ const elapsed=(r:Row,key:string)=>r[key]?Math.floor((Date.parse(r[key])-Date.par
 <div class="ent">
  <p v-if="error" class="error" role="alert">{{error}}</p>
  <div class="row between"><h1>{{page==='scope'?'授权与配置':page==='assets'?'保养与时效':'模拟集成'}}</h1>
- <div class="row"><button @click="load">刷新</button>
+ <div class="row"><button @click="load();org?.refresh();policyPanel?.refresh()">刷新</button>
  <button v-if="page==='assets'&&s.role==='CHIEF'" @click="opening=!opening">采购登记</button>
  <button v-if="page==='integration'||page==='assets'&&s.role==='CHIEF'" class="primary" :disabled="busy" @click="send('run',{})">{{page==='integration'?'处理待发事件':'检查到期计划'}}</button></div></div>
  <template v-if="page==='scope'">
-  <form class="card" @submit.prevent="send('scope',{username:chosen,...grant})">
-   <h2>员工业务范围</h2><p>保存后原会话失效。价格授权仅对主管和仓管员生效。</p>
-   <div class="fields">
-    <label>员工<select v-model="chosen" required><option disabled value="">选择员工</option><option v-for="u in s.db.users.filter(u=>u.role!=='ADMIN')" :key="u.username" :value="u.username">{{u.name}} · {{u.username}}</option></select></label>
-    <label>所在园区<select v-model="grant.site"><option value="MAIN">默认园区</option><option value="EAST">东园区</option></select></label>
-    <label>设备区域<select v-model="grant.area"><option value="*">全部区域</option><option>A区</option><option>B区</option><option>设备间</option></select></label>
-    <label>仓库<select v-model="grant.warehouse"><option>WH01</option><option>WH02</option><option value="*">两仓</option><option value="NONE">无</option></select></label>
-    <label v-if="selected?.role==='IMPLEMENTER'">导入授权分钟，0 表示撤销<input v-model.number="grant.minutes" type="number" min="0" max="480"/></label>
-   </div>
-   <div class="row"><label><input type="checkbox" v-model="grant.price"> 查看价格</label><label><input type="checkbox" v-model="grant.multi"> 可切换两个园区</label><button class="primary" :disabled="busy">保存授权</button></div>
-  </form>
+  <OrganizationPanel ref="org" @saved="load" />
+  <ReviewPolicy ref="policyPanel" @saved="load" />
   <article class="card"><h2>按请求编号核查</h2>
     <form class="fields" @submit.prevent="diagnostics"><label>请求编号<input v-model.trim="requestId" required placeholder="复制操作日志中的请求编号"/></label><button>查询</button></form>
     <template v-if="trace"><p v-if="!trace.audit?.length">未找到请求</p>

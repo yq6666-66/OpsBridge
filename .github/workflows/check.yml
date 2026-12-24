@@ -49,6 +49,22 @@ jobs:
           python3 scripts/monitor_smoke.py --port 18081 --isolated
           python3 scripts/inbox_scope.py --port 18081 --isolated
           python3 scripts/acceptance_trace.py --port 18081 --isolated
+          # A new schema keeps the pair replay and east transfer independent of prior drills.
+          export OPS_DATABASE=opsbridge_candidate OPS_PORT=18122
+          docker compose -f deploy/compose.yaml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot' <<'SQL'
+          CREATE DATABASE opsbridge_candidate CHARACTER SET utf8mb4;
+          GRANT ALL PRIVILEGES ON opsbridge_candidate.* TO 'opsbridge'@'%';
+          SQL
+          java -Xmx384m -jar server/target/opsbridge-1.0.0-SNAPSHOT.jar > "$RUNNER_TEMP/candidate.log" 2>&1 &
+          for attempt in {1..60}; do
+            if curl -fsS http://127.0.0.1:18122/actuator/health >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          for suite in alarm_pair_smoke supply_smoke coordination_smoke organization_smoke asset_life_smoke implementation_smoke; do
+            python3 "scripts/$suite.py" --port 18122 --isolated
+          done
+          python3 scripts/report_export_smoke.py --port 18122
+          python3 scripts/knowledge_eval.py --port 18122 --isolated --expect-offline
       - name: Online installation and six-role HTTPS rehearsal
         id: package
         if: github.event_name == 'workflow_dispatch'

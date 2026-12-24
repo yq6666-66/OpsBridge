@@ -19,17 +19,20 @@ class Db {
         return !rows("select username from staff where username=? and enabled=true and price_access=true and role_code in ('CHIEF','STORE')",actor).isEmpty();
     }
     boolean warehouse(String actor,String code){
+        if("WH03".equals(code))return !rows("select username from staff where username=? and enabled=true and site_code='EAST' and warehouse_scope in ('*','WH03')",actor).isEmpty();
         if(!Set.of("WH01","WH02").contains(code))return false;
         return !rows("select username from staff where username=? and enabled=true and site_code='MAIN' and (warehouse_scope='*' or warehouse_scope=?)",actor,code).isEmpty();
+    }
+    List<String> warehouses(String actor){
+        return List.of("WH01","WH02","WH03").stream().filter(wh->warehouse(actor,wh)).toList();
     }
     String receiverFor(String role,String exclude,String device){
         return one("select username from staff s join device d on d.site_code=s.site_code and (s.area_scope='*' or s.area_scope=d.area) where s.role_code=? and s.enabled=true and s.username<>? and d.code=? order by username limit 1",role,exclude,device).get("username").toString();
     }
-    String materialsReceiver(String role,String exclude,String device){
+    String materialsReceiver(String role,String exclude,String device,String warehouse){
         return one("""
             select username from staff s join device d on d.site_code=s.site_code and (s.area_scope='*' or s.area_scope=d.area)
-            where s.role_code=? and s.enabled=true and s.username<>? and d.code=? and d.site_code='MAIN'
-            and s.warehouse_scope in ('*','WH01') order by username limit 1""",role,exclude,device).get("username").toString();
+            where s.role_code=? and s.enabled=true and s.username<>? and d.code=? and s.warehouse_scope in ('*',?) order by username limit 1""",role,exclude,device,warehouse).get("username").toString();
     }
     static void require(boolean ok,String msg){
         if(!ok) throw new ResponseStatusException(HttpStatus.CONFLICT,msg);

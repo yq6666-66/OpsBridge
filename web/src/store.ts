@@ -13,14 +13,15 @@ export type Device = {code:string,name:string,model:string,area:string,status:st
 export type Task = {id:number,deviceCode:string,assignee:string,period:string,status:string,remark:string}
 export type Order = {id:number,no:string,deviceCode:string,description:string,category:string,status:string,
  priority?:string,estimate?:number,reviewRound?:number,orderType?:string,reporter:string,assignee:string|null,version:number,createdAt:string}
-export type Picking = {id:number,orderId:number,partCode:string,bin:string,qty:number,status:string,issueNo:string|null,items:{partCode:string,bin:string,qty:number}[]}
+export type Picking = {warehouse:string,id:number,orderId:number,partCode:string,bin:string,qty:number,status:string,issueNo:string|null,items:{partCode:string,bin:string,qty:number}[]}
 type Workspace = {
  scope?:{site:string,area:string,extra:string|null},priceAccess?:boolean,
  users:User[],devices:Device[],tasks:Task[],orders:Order[],
  events:{orderId:number,actor:string,action:string,note:string,createdAt:string}[],
  parts:{code:string,name:string,unit:string,spec:string}[],
- stock:{partCode:string,bin:string,qty:number,threshold:number}[],
- ledger:{voucher:string,partCode:string,bin:string,delta:number,price:number,kind:string,actor:string,createdAt:string}[],
+ warehouses?:string[],
+ stock:{warehouse:string,partCode:string,bin:string,qty:number,threshold:number}[],
+ ledger:{warehouse:string,voucher:string,partCode:string,bin:string,delta:number,price:number,kind:string,actor:string,createdAt:string}[],
  pickings:Picking[],categories:{name:string,enabled:boolean}[],
  audit:{actor:string,requestId:string,route:string,status:number,createdAt:string}[],inbox:{id:number,title:string,orderId:number|null,done:boolean,seen:boolean,createdAt:string}[]
 }

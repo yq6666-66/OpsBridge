@@ -53,15 +53,16 @@ class EnterpriseApi {
         allow(role(actor).equals("ADMIN")&&!user.equalsIgnoreCase(actor));
         String site=text(b,"site"),area=text(b,"area"),wh=text(b,"warehouse");
         boolean price=Boolean.TRUE.equals(b.get("price")),multi=Boolean.TRUE.equals(b.get("multi"));
-        require(Set.of("MAIN","EAST").contains(site)&&Set.of("*","A区","B区","设备间").contains(area)
-            && Set.of("*","WH01","WH02","NONE").contains(wh),"授权范围无效");
-        var prev=db.one("select role_code,site_code,area_scope,warehouse_scope,extra_site,price_access,import_until from staff where username=? for update",user);
+        OrganizationApi.validateScope(site,area,wh,multi);
+        var prev=OrganizationApi.lock(db,user);
+        if(b.containsKey("version"))require(prev.get("auth_version").equals(positive(b,"version")),"授权已变化，请刷新后重试");
+        require(!price || Set.of("CHIEF","STORE").contains(prev.get("role_code")),"价格仅可授予主管和仓管员");
         int minutes=b.get("minutes") instanceof Integer i?i:0;
         require(minutes>=0&&minutes<=480,"授权时间限 0 至 480 分钟");
         if(minutes>0)require("IMPLEMENTER".equals(prev.get("role_code"))&&wh.equals("WH01")&&site.equals("MAIN")&&area.equals("*")&&!multi,"临时实施权限仅适用于默认园区和主仓");
         Timestamp until=minutes==0?null:Timestamp.from(Instant.now().plusSeconds(minutes*60L));
         String extra=multi?(site.equals("MAIN")?"EAST":"MAIN"):null;
-        db.run("update staff set site_code=?,area_scope=?,extra_site=?,warehouse_scope=?,price_access=?,import_until=?,auth_version=auth_version+1 where username=?",site,area,extra,wh,price,until,user);
+        db.run("update staff set post_id=null,site_code=?,area_scope=?,extra_site=?,warehouse_scope=?,price_access=?,import_until=?,auth_version=auth_version+1 where username=?",site,area,extra,wh,price,until,user);
         change("岗位授权",user,prev.toString(),site+"/"+area+"/"+wh+" 其他园区 "+extra+" 价格 "+price+" 到期 "+until,actor);
     }
 

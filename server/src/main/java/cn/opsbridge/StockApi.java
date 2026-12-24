@@ -36,7 +36,7 @@ class StockApi {
     @Transactional(readOnly=true)
     Object cost(Authentication a,@PathVariable long id){
         String actor=a.getName();
-        allow(db.canPrice(actor) && db.warehouse(actor,MAIN) && role(actor).equals("CHIEF"));
+        allow(db.canPrice(actor) && !db.warehouses(actor).isEmpty() && role(actor).equals("CHIEF"));
         var row=db.one("select device_code from work_order where id=?",id);
         allow(db.allowed(actor,(String)row.get("device_code")));
         return service.cost(id);
@@ -49,15 +49,15 @@ class StockApi {
         allow(Set.of("CHIEF","STORE","TECH").contains(role));
         require(days>=1 && days<=366,"统计周期 1 至 366 天");
         boolean price=db.canPrice(actor), tech=role.equals("TECH"), store=role.equals("STORE");
-        List<String> warehouses=List.of(MAIN,AUX).stream().filter(w->db.warehouse(actor,w)).toList();
+        List<String> warehouses=db.warehouses(actor);
         allow(!warehouses.isEmpty());
         var result=new LinkedHashMap<String,Object>();
         result.put("warehouses",warehouses);
         result.put("price",price);
-        if(warehouses.contains(MAIN)){
+        if(!warehouses.isEmpty()){
             accounting.ensureVisibleBooks();
             orderData(result,actor,tech,store,price);
-            if(price)result.put("suppliers",db.rows("""
+            if(price && warehouses.contains(MAIN))result.put("suppliers",db.rows("""
                 select id,name,part_code as partCode,quote,lead_days as leadDays,enabled
                 from stock_supplier order by part_code,name
                 """));
@@ -74,18 +74,19 @@ class StockApi {
             where s.username=?
             """+assigned;
         String amount=price?",-m.amount as issueAmount,round(m.amount/m.delta,6) as unitCost":"";
+        String warehouseFilter=" and m.warehouse in ('"+String.join("','",db.warehouses(actor))+"')";
         var issues=db.rows("""
-            select m.id,m.voucher,m.part_code as partCode,m.bin,-m.delta as qty,w.no,w.status,
+            select m.id,m.warehouse,m.voucher,m.part_code as partCode,m.bin,-m.delta as qty,w.no,w.status,
              -m.delta-(select coalesce(sum(r.qty),0) from stock_return r where r.issue_line_id=m.id) as available
-            """+amount+" from stock_movement m join work_order w on w.id=m.order_id "+scope+" and m.kind='出库' order by m.id desc",actor);
+            """+amount+" from stock_movement m join work_order w on w.id=m.order_id "+scope+warehouseFilter+" and m.kind='出库' order by m.id desc",actor);
         result.put("issues",issues);
         result.put("returns",db.rows("""
-            select r.id,r.qty,r.voucher,r.applicant,r.receiver,m.part_code as partCode,m.bin,
+            select r.id,m.warehouse,r.qty,r.voucher,r.applicant,r.receiver,m.part_code as partCode,m.bin,
                    m.voucher as issueNo,w.no
             """+(price?",round(m.amount/m.delta,6) as unitCost,(select amount from stock_movement sm where sm.voucher=r.voucher and sm.kind='退料') as amount":"")+"""
              from stock_return r join stock_movement m on r.issue_line_id=m.id
              join work_order w on w.id=m.order_id
-            """+scope+" order by r.id desc",actor));
+            """+scope+warehouseFilter+" order by r.id desc",actor));
         if(store)return;
         var orders=db.rows("""
             select w.id,w.no,w.device_code as deviceCode,w.order_type as orderType,w.status,
@@ -167,8 +168,8 @@ class StockApi {
         String actor=auth.getName(),role=role(actor),path=request.getRequestURI();
         String resource=path.split("/")[3],action=path.substring(path.lastIndexOf('/')+1);
         allow(switch(resource){
-            case "material-returns" -> role.equals(id==null?"TECH":"STORE") && db.warehouse(actor,MAIN);
-            case "labor-entries" -> role.equals(id==null?"TECH":"CHIEF") && db.warehouse(actor,MAIN) && (id==null || db.canPrice(actor));
+            case "material-returns" -> role.equals(id==null?"TECH":"STORE") && !db.warehouses(actor).isEmpty();
+            case "labor-entries" -> role.equals(id==null?"TECH":"CHIEF") && !db.warehouses(actor).isEmpty() && (id==null || db.canPrice(actor));
             case "transfers" -> role.equals("STORE") && db.warehouse(actor,MAIN) && db.warehouse(actor,AUX);
             case "stocktakes" -> switch(action){
                 case "review" -> role.equals("CHIEF");
@@ -189,6 +190,10 @@ class StockApi {
                 "select m.order_id from stock_return r join stock_movement m on m.id=r.issue_line_id where r.id=?"):
                 (id==null?"select id as order_id from work_order where id=?":"select order_id from labor_entry where id=?");
             long ref=id==null?positive(data,resource.equals("material-returns")?"issueLineId":"orderId"):id;
+            if(resource.equals("material-returns")){
+                String sql=id==null?"select warehouse from stock_movement where id=? and kind='出库'":"select m.warehouse from stock_movement m join stock_return r on m.id=r.issue_line_id where r.id=?";
+                allow(db.warehouse(actor,(String)db.one(sql,ref).get("warehouse")));
+            }
             var order=db.one("select device_code,assignee from work_order where id=("+scope+")",ref);
             allow(db.allowed(actor,order.get("device_code").toString()) && (id!=null || actor.equals(order.get("assignee"))));
         }

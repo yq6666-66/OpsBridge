@@ -47,6 +47,21 @@ class ImportIntegrationTest {
     }
 
     @Test
+    void multiBinOpeningIsValuedBeforeFirstWarehouseRead() throws Exception {
+        commit(preview(PART,List.of(PART.example)));
+        var twoBins=preview(OPENING,List.of(OPENING.example,
+                List.of("WH01","B01","SP-IMP01","2","13.00","1","2026-12-23")));
+        var posted=commit(twoBins);
+        assertEquals("COMMITTED",posted.status());
+        assertEquals(posted,commit(twoBins));
+        String voucher=posted.voucherNos().getFirst();
+        assertEquals(2,db.queryForObject("select count(*) from stock_movement where voucher=?",Integer.class,voucher));
+        assertEquals(56,db.queryForObject("select sum(amount) from stock_movement where voucher=?",Integer.class,voucher));
+        assertEquals(5,db.queryForObject("select qty from stock_book where warehouse='WH01' and part_code='SP-IMP01'",Integer.class));
+        assertEquals(56,db.queryForObject("select amount from stock_book where warehouse='WH01' and part_code='SP-IMP01'",Integer.class));
+    }
+
+    @Test
     void duplicateCodesBlockBothMasterDataImports() throws Exception {
         for (var type : List.of(DEVICE,PART)) {
             var normalizedDuplicate = new ArrayList<>(type.example);

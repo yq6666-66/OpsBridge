@@ -113,15 +113,24 @@ class WorkOrders {
         var estimate=StockAccounting.money(input.getOrDefault("estimate",0));
         require(!db.rows("select name from category where name=? and enabled=true for update",category).isEmpty(),"分类已停用");
         String no="WO-"+LocalDate.now(ZoneId.of("Asia/Shanghai")).toString().replace("-","")+"-"+UUID.randomUUID().toString().substring(0,8).toUpperCase();
-        long id=db.insert("insert into work_order(no,device_code,description,category,status,reporter,task_id,priority,estimate) values(?,?,?,?,'待审核',?,?,?,?)",
-            no,code,desc,category,actor,task,priority,estimate);
+        var policy=db.one("select revision,review_limit from order_policy order by revision desc limit 1");
+        long id=db.insert("""
+            insert into work_order(no,device_code,description,category,status,reporter,task_id,priority,estimate,policy_version,policy_limit)
+            values(?,?,?,?,'待审核',?,?,?,?,?,?)""",
+            no,code,desc,category,actor,task,priority,estimate,policy.get("revision"),policy.get("review_limit"));
         log(id,actor,task==null?"人工报修":"巡检报修",desc);
         db.notify(db.receiverFor("CHIEF",actor,code),"待审核 · "+no,id,"WO"+id);
         return no;
     }
 
-    private String supervisor(String reporter){
-        return db.receiver("CHIEF",reporter);
+    private String independentReviewer(long id,String worker,String device){
+        var eligible=db.rows("""
+            select s.username from staff s join device d on d.site_code=s.site_code and (s.area_scope='*' or s.area_scope=d.area)
+            where d.code=? and s.enabled=true and s.role_code='QA' and s.username<>?
+            and not exists(select 1 from order_helper h where h.order_id=? and h.helper=s.username and h.state='已完成')
+            order by s.username limit 1""",device,worker,id);
+        require(!eligible.isEmpty(),"没有独立验收员，请核对岗位和设备授权");
+        return eligible.getFirst().get("username").toString();
     }
 
     void log(long id,String actor,String action,String note){
@@ -137,6 +146,10 @@ class WorkOrders {
         String worker=(String)order.get("assignee"), reporter=(String)order.get("reporter");
         String status=(String)order.get("status"), next,recipient;
         switch(action){
+            case "发起协作","提交协作","取消协作","催办" -> {
+                CoordinationApi.coordinate(db,order,actor,role,input);
+                return status;
+            }
             case "退回补充","审核通过" -> {
                 allow(role.equals("CHIEF") && !actor.equals(reporter));
                 require(status.equals("待审核"),"当前不可审核");
@@ -183,11 +196,13 @@ class WorkOrders {
                     require(db.rows("select id from picking where order_id=? and status in ('待审批','待出库')",id).isEmpty(),"请先结清领料申请");
                     var outstanding=stock.getObject().pendingReferences(id);
                     require(outstanding.isEmpty(),"请先结清退料申请 "+String.join("、",outstanding));
-                    recipient=db.receiverFor("QA",actor,device);
+                    require(db.rows("select id from order_helper where order_id=? and state='待协作'",id).isEmpty(),"请先完成或取消待协作任务");
+                    recipient=independentReviewer(id,actor,device);
                 }else recipient=worker;
             }
             case "验收通过","退回返修" -> {
                 allow(role.equals("QA") && !actor.equals(worker));
+                allow(db.rows("select id from order_helper where order_id=? and helper=? and state='已完成'",id,actor).isEmpty());
                 require(status.equals("待验收"),"工单尚未提交验收");
                 next=action.equals("验收通过")?"已验收":"维修中";
                 recipient=worker;
@@ -204,6 +219,10 @@ class WorkOrders {
         log(id,actor,action,note);
         db.finish("WO"+id);
         if(Set.of("接单","提交完工","验收通过").contains(action))db.finish("SLA"+id);
+        if(Set.of("改派","接单","开始维修","提交完工").contains(action)){
+            db.finish("URGE"+id);
+            db.run("update work_order set last_urged=null where id=?",id);
+        }
         if(!next.equals("已验收"))db.notify(recipient,next+" · "+order.get("no"),id,"WO"+id);
         return next;
     }

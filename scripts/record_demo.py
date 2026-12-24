@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "docs" / "evidence" / "demo-rc4.mp4"
+OUTPUT = ROOT / "docs" / "evidence" / "demo-v3-candidate.mp4"
 SIZE = {"width": 1440, "height": 720}
 CASE = "循环水泵轴封处持续渗水"
 ROLES = dict(chief="运维主管", patrol="巡检员", tech="维修员", store="仓管员", qa="验收员", lead="运维负责人")
@@ -52,7 +52,7 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text"""]
     for i, (start, title, text) in enumerate(scenes):
         stop = scenes[i+1][0] if i+1 < len(scenes) else length
         for style, body in [("Story", text), ("Part", f"{i+1:02}  /  {title}"),
-                            ("Label", "OpsBridge   enterprise-rc4    ·    本地模拟数据    ·    现场作业跳时演示")]:
+                            ("Label", "OpsBridge   V3.0 候选版    ·    本地模拟数据    ·    现场作业跳时演示")]:
             lines.append(f"Dialogue: 0,{timestamp(start)},{timestamp(stop)},{style},,0,0,0,,{body}")
     (directory / "demo.ass").write_text("\n".join(lines), encoding="utf-8-sig")
 
@@ -183,7 +183,7 @@ def perform(t, base, start, scenes):
     act("开始维修", "维修中")
     beat("维修员  ·  申请备件", "申请 A01 库位的机械密封圈 1 件，核对型号和可用数量。")
     click("申请领料")
-    dialog.locator("select").first.select_option(value="SP-001")
+    dialog.locator('select:has(option[value="SP-001"])').select_option(value="SP-001")
     expect(dialog).to_contain_text("机械密封圈")
     t.wait_for_timeout(1800)
     submit()

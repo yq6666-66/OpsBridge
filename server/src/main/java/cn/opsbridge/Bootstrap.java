@@ -20,12 +20,22 @@ class Bootstrap implements ApplicationRunner {
     @Value("${server.address}") String bind;
     Bootstrap(JdbcTemplate db,PasswordEncoder encoder){this.db=db;this.encoder=encoder;}
 
+    private void eastDemo(String hash){
+        for(String[] u:List.of(new String[]{"eaststore","刘欣","STORE"},new String[]{"easttech","吴江","TECH"},new String[]{"eastpatrol","白杨","PATROL"},new String[]{"eastqa","孙梅","QA"})){
+            db.update("""
+                insert into staff(username,name,role_code,department,password_hash,must_change,site_code,warehouse_scope)
+                select ?,?,?,'东园区',?,false,'EAST','WH03' where not exists(select 1 from staff where username=?)
+                """,u[0],u[1],u[2],hash,u[0]);
+        }
+    }
+
     @Override @Transactional
     public void run(ApplicationArguments args){
         if(demo && !bind.equals("127.0.0.1")) throw new IllegalStateException("演示模式只允许本机回环地址");
         var hashes=db.queryForList("select password_hash from staff where username='admin'",String.class);
         if(!hashes.isEmpty()){
             if(demo!=encoder.matches("local-demo",hashes.getFirst())) throw new IllegalStateException("请为演示模式和正式模式使用独立数据库");
+            if(demo) eastDemo(hashes.getFirst());
             return;
         }
         if(!demo && (initialPassword.isBlank() || initialPassword.length()<12))
@@ -47,6 +57,9 @@ class Bootstrap implements ApplicationRunner {
         db.update("update staff set extra_site='EAST' where username in ('chief','lead','qa','tech2','patrol')");
         db.update("update staff set site_code='EAST' where username='east'");
         db.update("update staff set area_scope='A区' where username='chief2'");
+        eastDemo(hash);
+        db.update("update staff set warehouse_scope='WH03' where username='east'");
+        db.update("update staff set warehouse_scope='*' where username='tech'");
         if(!seed)return;
         LocalDate today=LocalDate.now(ZoneId.of("Asia/Shanghai"));
         for(String line:List.of("P-01 循环水泵 CP-380 A区 运行","T-02 恒温机组 HT-200 A区 检修",

@@ -30,6 +30,7 @@ const groups=[
   {id:'map',text:'场馆地图',icon:Map,allow:['CHIEF','PATROL','QA','LEAD','TECH']},
   {id:'assistant',text:'运维助手',icon:BookOpen,allow:['CHIEF','PATROL','TECH','LEAD']}]},
  {name:'系统管理',items:[
+  {id:'implementation',text:'实施中心',icon:FileSpreadsheet,allow:['ADMIN','IMPLEMENTER']},
   {id:'scope',text:'授权与配置',icon:KeyRound,allow:['ADMIN']},
   {id:'integration',text:'模拟集成',icon:Cable,allow:['ADMIN']},
   {id:'imports',text:'导入导出',icon:FileSpreadsheet,allow:['ADMIN','IMPLEMENTER']},
@@ -48,7 +49,7 @@ async function switchSite(site:string){
    if(name)await enter(name)
  }catch(e){ElMessage.error(feedback(e));location.reload()}
 }
-const accounts={...roles,setup:['IMPLEMENTER','实施专员'],lead:['LEAD','运维负责人'],summary:['SUMMARY','汇总查看'],east:['CHIEF','东园主管'],tech2:['TECH','维修员 02']}
+const accounts={...roles,setup:['IMPLEMENTER','实施专员'],lead:['LEAD','运维负责人'],summary:['SUMMARY','汇总查看'],east:['CHIEF','东园主管'],eaststore:['STORE','东园仓管'],easttech:['TECH','东园维修员'],eastpatrol:['PATROL','东园巡检'],eastqa:['QA','东园验收'],tech2:['TECH','维修员 02']}
 const roleTitle=computed(()=>accounts[s.user?.username as keyof typeof accounts]?.[1]||Object.values(roles).find(r=>r[0]===s.role)?.[1]||s.role)
 async function enter(name?:string,pass=''){
  switcher.value=menu.value=false

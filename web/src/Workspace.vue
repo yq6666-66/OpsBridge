@@ -12,6 +12,9 @@ const Enterprise=defineAsyncComponent(()=>import('./Enterprise.vue'))
 const Knowledge=defineAsyncComponent(()=>import('./Knowledge.vue'))
 const Monitoring=defineAsyncComponent(()=>import('./Monitoring.vue'))
 const StockPlus=defineAsyncComponent(()=>import('./StockPlus.vue'))
+const OrderCollaboration=defineAsyncComponent(()=>import('./OrderCollaboration.vue'))
+const AssetLife=defineAsyncComponent(()=>import('./AssetLife.vue'))
+const Implementation=defineAsyncComponent(()=>import('./Implementation.vue'))
 const Imports=defineAsyncComponent(()=>import('./Imports.vue'))
 const page=computed(()=>String(route.params.page||'home'))
 const id=computed(()=>String(route.params.id||''))
@@ -156,6 +159,7 @@ async function toggle(u:{enabled:boolean,name:string,username?:string}){
 <Enterprise v-else-if="['scope','assets','integration'].includes(page)"/>
 <Knowledge v-else-if="page==='assistant'"/>
 <StockPlus v-else-if="page==='materials'"/>
+<Implementation v-else-if="page==='implementation'"/>
 <Imports v-else-if="page==='imports'"/>
 <template v-else>
  <button class="link back" v-if="id" @click="router.push('/'+page)"><ArrowLeft/>返回{{tabs[page]}}</button>
@@ -185,6 +189,7 @@ async function toggle(u:{enabled:boolean,name:string,username?:string}){
   </div>
   <img :src="qr" :alt="asset.code+' 设备二维码'" width="116" height="116">
  </div>
+ <AssetLife v-if="page==='devices'&&(!id||asset)&&['CHIEF','LEAD','ADMIN'].includes(s.role)" :key="s.user?.username+'-'+id" :code="id" />
  <div v-if="id&&((page==='orders'&&!current)||(page==='devices'&&!asset))" class="card blank">未找到记录或当前岗位无权访问</div>
  <div v-else :class="{cols:!!current}">
   <div class="stack">
@@ -200,6 +205,7 @@ async function toggle(u:{enabled:boolean,name:string,username?:string}){
     </div>
     <div v-for="e in timeline.filter(e=>['提交完工','退回返修','验收通过'].includes(e.action))" :key="e.createdAt+e.action" class="note"><small>{{e.action}} · {{s.name(e.actor)}}</small>{{e.note}}</div>
    </section>
+   <OrderCollaboration v-if="current" :key="current.id" :order="current"/>
    <section class="card pad">
     <h2 v-if="current">领料记录</h2><h2 v-if="asset">维修历史</h2>
     <div v-if="!id" class="row filters">
@@ -212,7 +218,7 @@ async function toggle(u:{enabled:boolean,name:string,username?:string}){
     <template v-if="current||page==='picks'">
      <div v-for="p in items" :key="p.id" class="entry">
       <div class="grow"><div v-for="line in p.items" :key="line.bin+line.partCode"><strong>{{s.part(line.partCode)?.name||line.partCode}} × {{line.qty}} · {{line.bin}}</strong></div>
-       <small>领料单 #{{p.id}} <RouterLink v-if="!current&&s.order(p.orderId)" :to="'/orders/'+p.orderId">{{s.order(p.orderId)?.no}}</RouterLink> {{p.issueNo}}</small>
+       <small>领料单 #{{p.id}} · {{p.warehouse}} <RouterLink v-if="!current&&s.order(p.orderId)" :to="'/orders/'+p.orderId">{{s.order(p.orderId)?.no}}</RouterLink> {{p.issueNo}}</small>
       </div>
       <span :class="tone(p.status)" class="tag">{{p.status}}</span>
       <div class="row"><button v-if="s.role==='STORE'&&['待出库','已出库'].includes(p.status)" @click="act?.check(p)">查凭证</button>
@@ -242,14 +248,14 @@ async function toggle(u:{enabled:boolean,name:string,username?:string}){
     </template>
     <template v-else-if="page==='stock'">
      <template v-if="!ledger">
-      <div class="entry" v-for="b in s.db.stock.filter(b=>matches(s.part(b.partCode)?.name,b.bin,b.partCode))" :key="b.partCode+b.bin">
-       <div class="grow"><strong>{{s.part(b.partCode)?.name||b.partCode}}</strong><small>{{b.partCode}} · {{b.bin}} · 预警下限 {{b.threshold}}</small></div>
+      <div class="entry" v-for="b in s.db.stock.filter(b=>matches(s.part(b.partCode)?.name,b.bin,b.partCode))" :key="b.warehouse+b.partCode+b.bin">
+       <div class="grow"><strong>{{s.part(b.partCode)?.name||b.partCode}}</strong><small>{{b.warehouse}} · {{b.partCode}} · {{b.bin}} · 预警下限 {{b.threshold}}</small></div>
        <span v-if="b.qty<=b.threshold" class="tag bad">库存预警</span><strong>{{b.qty}} {{s.part(b.partCode)?.unit}}</strong>
       </div>
      </template>
      <template v-else>
       <div class="entry" v-for="(b,i) in s.db.ledger.filter(b=>matches(s.part(b.partCode)?.name,b.bin,b.partCode,b.voucher))" :key="i">
-       <div class="grow"><strong>{{b.kind==="OPENING"?"期初":b.kind}} · {{s.part(b.partCode)?.name}} · {{b.voucher}}</strong><small>{{stamp(b.createdAt)}} · {{b.partCode}} · {{b.bin}} · {{s.name(b.actor)}}</small></div>
+       <div class="grow"><strong>{{b.kind==="OPENING"?"期初":b.kind}} · {{s.part(b.partCode)?.name}} · {{b.voucher}}</strong><small>{{stamp(b.createdAt)}} · {{b.warehouse}} · {{b.partCode}} · {{b.bin}} · {{s.name(b.actor)}}</small></div>
        <span v-if="b.price!=null">¥ {{Number(b.price).toFixed(2)}}</span>
        <strong :class="b.delta<0?'loss':'gain'">{{b.delta>0?'+':''}}{{b.delta}}</strong>
       </div>

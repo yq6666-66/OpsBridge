@@ -13,16 +13,24 @@ const compact=ref(false)
 const s=useOps()
 const dialog=ref<HTMLDialogElement>(),action=ref(''),busy=ref(false),error=ref(''),message=ref('')
 const target=ref<Order>(),task=ref<Task>(),pick=ref<Picking>()
-const init=()=>({deviceCode:'',category:'',assignee:'',note:'',period:today(),partCode:'',bin:'A01',qty:1,price:0,priority:"普通",estimate:0,abnormal:false,alarmId:'' as number|''})
+const init=()=>({warehouse:s.db.warehouses?.[0]||'WH01',deviceCode:'',category:'',assignee:'',note:'',period:today(),partCode:'',bin:'A01',qty:1,price:0,priority:"普通",estimate:0,abnormal:false,alarmId:'' as number|''})
 const f=reactive(init())
+const stock=computed(()=>s.db.stock.filter(l=>l.warehouse===f.warehouse))
+function changeWarehouse(){
+ extras.value=[]
+ if(mode.value==='申请领料'){
+  f.partCode=stock.value[0]?.partCode||''
+  f.bin=stock.value[0]?.bin||''
+ }
+}
 const mode=computed(()=>action.value)
 const extras=ref<{partCode:string,bin:string,qty:number}[]>([])
 function addLine(){
- const b=s.db.stock.find(l=>!(f.partCode===l.partCode&&f.bin===l.bin)&&!extras.value.some(e=>e.partCode===l.partCode&&e.bin===l.bin))
+ const b=stock.value.find(l=>!(f.partCode===l.partCode&&f.bin===l.bin)&&!extras.value.some(e=>e.partCode===l.partCode&&e.bin===l.bin))
  if(b)extras.value.push({partCode:b.partCode,bin:b.bin,qty:1})
 }
 const opts=computed(()=>s.db.users.filter(u=>u.enabled&&u.role===(mode.value==='分配巡检'?'PATROL':'TECH')&&u.username!==target.value?.assignee))
-const bins=computed(()=>s.db.stock.filter(t=>t.partCode===f.partCode))
+const bins=computed(()=>stock.value.filter(t=>t.partCode===f.partCode))
 const enabled=computed(()=>s.db.categories.filter(c=>c.enabled))
 const issue=computed(()=>mode.value==='确认出库')
 const primaryKey=(p:Picking)=>'issue-'+s.user?.username+'-'+p.id
@@ -40,7 +48,7 @@ function open(act:string,opt:{order?:Order,task?:Task,pick?:Picking,device?:stri
   priority:opt.order?.priority||'普通',estimate:opt.order?.estimate||0,
   deviceCode:opt.task?'':opt.device||s.db.devices[0]?.code||'',
   category:enabled.value[0]?.name||'',assignee:opts.value[0]?.username||'',
-  partCode:(act==='申请领料'?s.db.stock[0]?.partCode:s.db.parts[0]?.code)||''
+  partCode:(act==='申请领料'?s.db.stock.find(t=>t.warehouse===s.db.warehouses?.[0])?.partCode:s.db.parts[0]?.code)||''
  })
  if(act==='申请领料')f.bin=bins.value[0]?.bin||''
  key=crypto.randomUUID();last='';initial=JSON.stringify(f)
@@ -73,8 +81,8 @@ function request():[string,unknown]{
   case '巡检反馈':return ['/inspection-tasks/'+task.value!.id+'/results',{priority:f.priority,estimate:f.estimate,deviceCode:f.deviceCode,abnormal:f.abnormal,remark:f.note,category:f.category,
      ...(f.abnormal&&f.alarmId!==''?{alarmId:f.alarmId}:{})}]
   case '提交报修':return ['/work-orders',{deviceCode:f.deviceCode,priority:f.priority,estimate:f.estimate,description:f.note,category:f.category}]
-  case '申请领料':return ['/pickings',{orderId:order.id,items:[{partCode:f.partCode,bin:f.bin,qty:f.qty},...extras.value]}]
-  case '新增入库':return ['/receipts',{partCode:f.partCode,bin:f.bin,qty:f.qty,price:f.price}]
+  case '申请领料':return ['/pickings',{orderId:order.id,warehouse:f.warehouse,items:[{partCode:f.partCode,bin:f.bin,qty:f.qty},...extras.value]}]
+  case '新增入库':return ['/receipts',{warehouse:f.warehouse,partCode:f.partCode,bin:f.bin,qty:f.qty,price:f.price}]
   case '新增分类':return ['/categories',{name:f.note,enabled:true}]
   case '批准':case '撤回':case '驳回':case '确认出库':
    return ['/pickings/'+p.id+'/actions',{action:a==='确认出库'?'出库':a,note:f.note||a}]
@@ -119,7 +127,7 @@ defineExpose({open,check})
  <form v-if="mode" @submit.prevent="send">
   <div class="row between"><h2 id="dialogTitle">{{mode}}</h2><button type="button" aria-label="关闭" class="icon" :disabled="busy" @click="cancel"><X/></button></div>
   <div v-if="target" class="info">{{target.no}} · {{target.deviceCode}}<br>{{target.description}}</div>
-  <div v-if="pick" class="info">领料单 #{{pick.id}} · {{s.order(pick.orderId)?.no}}<br><div v-for="line in pick.items" :key="line.partCode+line.bin">{{s.part(line.partCode)?.name||line.partCode}} × {{line.qty}} · 库位 {{line.bin}}</div>
+  <div v-if="pick" class="info">领料单 #{{pick.id}} · {{pick.warehouse}} · {{s.order(pick.orderId)?.no}}<br><div v-for="line in pick.items" :key="line.partCode+line.bin">{{s.part(line.partCode)?.name||line.partCode}} × {{line.qty}} · 库位 {{line.bin}}</div>
    <p v-if="issue">确认后将扣减库存，生成出库凭证。</p><p v-if="mode==='批准'">批准后由仓管员出库，此时不扣库存。</p>
   </div>
   <label v-if="['分配巡检','提交报修'].includes(mode)">关联设备
@@ -148,6 +156,7 @@ defineExpose({open,check})
    <small v-if="f.priority==='紧急'||f.estimate>=1000">主管初审后需由运维负责人复审。</small>
   </template>
   <template v-if="['申请领料','新增入库'].includes(mode)">
+   <label>仓库<select v-model="f.warehouse" required @change="changeWarehouse"><option v-for="wh in s.db.warehouses" :key="wh">{{wh}}</option></select></label>
    <label>备件
     <select v-model="f.partCode" required @change="f.bin=mode==='申请领料'?bins[0]?.bin||'':'A01'">
      <option v-for="p in s.db.parts" :key="p.code" :value="p.code">{{p.code}} · {{p.name}} {{p.spec}}</option>
@@ -164,13 +173,13 @@ defineExpose({open,check})
    <div v-for="(line,i) in extras" :key="i" class="info">
     <label>明细 {{i+2}} · 备件与库位
      <select required :value="line.partCode+'|'+line.bin" @change="[line.partCode,line.bin]=($event.target as HTMLSelectElement).value.split('|')">
-      <option v-for="b in s.db.stock" :key="b.partCode+b.bin" :value="b.partCode+'|'+b.bin">{{s.part(b.partCode)?.name}} · {{b.bin}} · 余 {{b.qty}}</option>
+      <option v-for="b in stock" :key="b.partCode+b.bin" :value="b.partCode+'|'+b.bin">{{s.part(b.partCode)?.name}} · {{b.bin}} · 余 {{b.qty}}</option>
      </select>
     </label>
     <label>数量<input type="number" v-model.number="line.qty" min="1" required></label>
     <button type="button" class="link" @click="extras.splice(i,1)">移除明细</button>
    </div>
-   <button v-if="extras.length+1<Math.min(50,s.db.stock.length)" type="button" @click="addLine">增加领料明细</button>
+   <button v-if="extras.length+1<Math.min(50,stock.length)" type="button" @click="addLine">增加领料明细</button>
   </template>
   <label v-if="noteTitle">{{noteTitle}}
    <textarea v-model="f.note" rows="3" required :maxlength="mode==='新增分类'?24:500"></textarea>

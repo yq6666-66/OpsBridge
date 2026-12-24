@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed,reactive,ref,watch} from 'vue'
+import SupplyDesk from './SupplyDesk.vue'
 import {ElMessage} from 'element-plus'
 import {ApiError,feedback,stamp,useOps} from './store'
 
@@ -10,14 +11,14 @@ type Take={id:number,warehouse:string,partCode:string,bin:string,expected:number
  status:string,reviewer?:string,note?:string,voucher?:string}
 type Data={warehouses:string[],price:boolean,balances?:Balance[],suppliers?:Supplier[],takes?:Take[],
  movements?:{id:number,warehouse:string,voucher:string,partCode:string,bin:string,delta:number,kind:string,createdAt:string,amount?:number,supplier?:string,unitPrice?:number}[],
- issues?:{id:number,voucher:string,partCode:string,bin:string,qty:number,no:string,status:string,available:number,issueAmount?:number}[],
- returns?:{id:number,qty:number,voucher?:string,applicant:string,receiver?:string,partCode:string,bin:string,issueNo:string,no:string,amount?:number,unitCost?:number}[],
+ issues?:{warehouse:string,id:number,voucher:string,partCode:string,bin:string,qty:number,no:string,status:string,available:number,issueAmount?:number}[],
+ returns?:{warehouse:string,id:number,qty:number,voucher?:string,applicant:string,receiver?:string,partCode:string,bin:string,issueNo:string,no:string,amount?:number,unitCost?:number}[],
  orders?:{id:number,no:string,deviceCode:string,orderType:string,status:string,laborId?:number,hours?:number,reviewer?:string,
  rate?:number,material?:number,labor?:number,total?:number,confirmed?:boolean}[],totals?:Record<string,number>}
 const ops=useOps(),data=ref<Data>(),error=ref(''),saving=ref(false),loading=ref(false),days=ref(30),tab=ref('')
 const store=computed(()=>ops.role==='STORE'),tech=computed(()=>ops.role==='TECH')
 const tabs=computed(()=>[
- ...(!tech.value?['库存分析','调拨盘点','收发流水']:[]),
+ ...(!tech.value?['库存分析','跨园调拨',...(data.value?.price?['请购收货']:[]),'调拨盘点','收发流水']:[]),
  ...(data.value?.suppliers?['供应与入库']:[]),
  ...(data.value?.issues?['退料管理']:[]),
  ...(data.value?.orders?['工时与成本']:[])
@@ -81,7 +82,7 @@ watch(()=>[ops.user?.username,ops.role,ops.db.priceAccess].join('/'),()=>{
 <section class="materials">
  <div class="stock-heading"><h2>仓储与成本</h2>
   <select v-if="data&&!tech" v-model="wh" aria-label="当前仓库">
-   <option v-for="w in data.warehouses" :key="w" :value="w">{{w}} · {{w==='WH01'?'主仓':'副仓'}}</option>
+   <option v-for="w in data.warehouses" :key="w" :value="w">{{w}} · {{w==='WH01'?'主仓':w==='WH03'?'东园仓':'副仓'}}</option>
   </select>
   <button :disabled="saving||loading" @click="load">{{loading?'更新中…':'刷新'}}</button>
  </div>
@@ -89,6 +90,7 @@ watch(()=>[ops.user?.username,ops.role,ops.db.priceAccess].join('/'),()=>{
  <template v-if="data">
   <nav><button v-for="t in tabs" :key="t" :aria-pressed="t===tab" @click="tab=t">{{t}}</button></nav>
   <fieldset :disabled="saving||loading">
+   <SupplyDesk v-if="tab==='跨园调拨'||tab==='请购收货'" :key="wh+tab+revision" :warehouse="wh" :buy="tab==='请购收货'" @changed="load"/>
    <template v-if="tab==='库存分析'">
     <div class="line"><strong>补货建议</strong>
      <select v-model.number="days" aria-label="统计天数" @change="load"><option v-for="n in [7,30,90,180,365]" :key="n" :value="n">近 {{n}} 天</option></select>
@@ -177,11 +179,11 @@ watch(()=>[ops.user?.username,ops.role,ops.db.priceAccess].join('/'),()=>{
      <div class="line"><strong>TH-{{r.id}} · {{r.no}}</strong>{{label(r.partCode)}} / {{r.bin}} × {{r.qty}} · {{ops.name(r.applicant)}}
       <b>{{r.voucher?'已核收':'待核收'}}</b><span v-if="data.price">原单位成本 {{r.unitCost}} · 核收金额 {{fmt(r.amount)}}</span>
       <button class="primary" v-if="store&&!r.voucher" @click="post('/material-returns/'+r.id+'/receive')">核收回库</button></div>
-     <small>原单 {{r.issueNo}} {{r.voucher?' · '+r.voucher:''}}</small>
+     <small>{{r.warehouse}} · 原单 {{r.issueNo}} {{r.voucher?' · '+r.voucher:''}}</small>
     </article>
     <h3>出库明细</h3><p v-if="!data.issues?.length">暂无出库记录。</p>
     <article v-for="i in data.issues" :key="i.id">
-     <div class="line"><strong>{{i.no}} · {{label(i.partCode)}}</strong>{{i.bin}} 实发 {{i.qty}} · 剩余 {{i.available}} <span v-if="data.price">{{fmt(i.issueAmount)}}</span></div>
+     <div class="line"><strong>{{i.no}} · {{label(i.partCode)}}</strong>{{i.warehouse}} / {{i.bin}} 实发 {{i.qty}} · 剩余 {{i.available}} <span v-if="data.price">{{fmt(i.issueAmount)}}</span></div>
      <small>{{i.voucher}}</small>
      <form v-if="tech&&i.available>0&&i.status==='维修中'" @submit.prevent="post('/material-returns',{issueLineId:i.id,qty:v['r'+i.id]})">
       <label>退回数量<input type="number" min="1" :max="i.available" required v-model.number="v['r'+i.id]"></label><button>申请退料</button>

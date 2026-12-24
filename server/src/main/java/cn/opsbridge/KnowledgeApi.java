@@ -13,7 +13,9 @@ import static cn.opsbridge.Db.*;
 @RestController
 @RequestMapping("/api/v1/assistant")
 class KnowledgeApi {
-    record Entry(String id,String title,String keys,String excerpt){}
+    record Entry(String id,String title,String keys,String excerpt,Long manualId,Integer version){
+        Entry(String id,String title,String keys,String excerpt){this(id,title,keys,excerpt,null,null);}
+    }
     static final List<Entry> manuals=List.of(
         new Entry("OB-M01 §2","循环泵巡视","水泵 循环泵 流量 供水 渗漏 漏水 密封 异响 轴承",
             "流量不足时，先比对流量计趋势与同组泵读数，核实测量偏差或过滤压差异常的可能性。记录泵号、异常位置、声音及出现时间，核对上次密封检查和交接记录。由负责人安排现场核实。"),
@@ -28,10 +30,15 @@ class KnowledgeApi {
     final Db db;
     final MonitorMetrics metrics;
     final ObjectMapper json;
+    final ManualLibrary library;
     final HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     @Value("${ops.ai.enabled:false}") boolean enabled;
     @Value("${ops.ai.endpoint:http://127.0.0.1:11434}") String url;
-    KnowledgeApi(Db db,MonitorMetrics metrics,ObjectMapper json){this.db=db;this.metrics=metrics;this.json=json;}
+    KnowledgeApi(Db db,MonitorMetrics metrics,ObjectMapper json){this(db,metrics,json,new ManualLibrary(db));}
+    @org.springframework.beans.factory.annotation.Autowired
+    KnowledgeApi(Db db,MonitorMetrics metrics,ObjectMapper json,ManualLibrary library){
+        this.db=db;this.metrics=metrics;this.json=json;this.library=library;
+    }
 
     // The model can select an evidence index only. It never controls SQL, actions or published text.
     Integer rank(String query,List<Entry> refs){
@@ -55,6 +62,34 @@ class KnowledgeApi {
     }
     Map<String,Object> identity(String actor){
         return db.one("select role_code,auth_version,site_code,area_scope from staff where username=? and enabled=true",actor);
+    }
+    private void verifySource(String actor,String task,String source){
+        if(source.startsWith("OB-M")||source.equals("运营大屏"))return;
+        if(source.startsWith("告警 #")){
+            allow(!db.rows("""
+                select 1 from monitor_alarm a join monitor_point p on p.code=a.point_code join device d on d.code=p.device_code
+                join staff s on s.site_code=d.site_code and (s.area_scope='*' or s.area_scope=d.area)
+                where s.username=? and s.enabled=true and a.acknowledged_by is not null and concat('告警 #',a.id)=?
+                """,actor,source).isEmpty());
+        }else{
+            allow(!db.rows("""
+                select 1 from work_order w join device d on d.code=w.device_code
+                join staff s on s.site_code=d.site_code and (s.area_scope='*' or s.area_scope=d.area)
+                where s.username=? and s.enabled=true and w.no=?
+                and (w.status='已验收' or (?='维修总结' and w.status in ('维修中','待验收')))
+                and (s.role_code in ('CHIEF','LEAD') or (s.role_code='TECH' and w.assignee=s.username)
+                     or (s.role_code='PATROL' and w.reporter=s.username))
+                """,actor,source,task).isEmpty());
+        }
+    }
+
+    @PostMapping("/verify")
+    void verify(Authentication auth,@RequestBody Map<String,Object> body){
+        String actor=auth.getName(),source=text(body,"id");
+        String role=identity(actor).get("role_code").toString();
+        allow(Set.of("CHIEF","TECH","PATROL","LEAD").contains(role));
+        if(source.equals("运营大屏"))allow(Set.of("CHIEF","LEAD").contains(role));
+        verifySource(actor,text(body,"task"),source);
     }
     @PostMapping({"","/search","/drafts","/metrics"})
     Map<String,Object> ask(Authentication auth,@RequestBody Map<String,Object> body){
@@ -98,7 +133,11 @@ class KnowledgeApi {
             }else answer="请指定今天、昨天、本月、上月或年月，并提供工单、故障率、验收或维修时长等指标。";
         }else{
             boolean cases=task.equals("相似案例")||task.equals("维修总结");
-            if(!cases)for(var entry:manuals)if(Arrays.stream(entry.keys().split(" ")).anyMatch(q::contains))refs.add(new Entry(entry.id()+" · v1",entry.title(),entry.keys(),entry.excerpt()));
+            if(!cases){
+                refs.addAll(library.find(actor,q));
+                for(var entry:manuals)if(Arrays.stream(entry.keys().split(" ")).anyMatch(q::contains))
+                    refs.add(new Entry(entry.id()+" · v1",entry.title(),entry.keys(),entry.excerpt()));
+            }
             if(!task.equals("查手册")){
                 var records=db.rows("""
                     select w.id,w.no,w.device_code,w.category,w.description,w.status,e.note,d.model from work_order w
@@ -149,6 +188,12 @@ class KnowledgeApi {
                 };
                 if(best==null&&Set.of("报修草稿","维修总结").contains(task))answer="模型不可用，草稿功能已关闭。请展开下方参考资料核实。";
             }
+        }
+        // Re-evaluate scope after a potentially slow local ranking request. A
+        // document withdrawal or a device transfer need not change auth_version.
+        for(var ref:refs){
+            if(ref.manualId()!=null)library.verify(actor,ref.manualId(),ref.version());
+            else verifySource(actor,task,ref.id());
         }
         allow(id.equals(identity(actor)));
         return Map.of("engine",engine,"answer",answer,"sources",refs);

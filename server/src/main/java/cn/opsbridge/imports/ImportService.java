@@ -1,5 +1,6 @@
 package cn.opsbridge.imports;
 
+import cn.opsbridge.OpeningPosting;
 import cn.opsbridge.imports.ImportValidation.Problem;
 import cn.opsbridge.imports.ImportWorkbook.Line;
 import java.math.BigDecimal;
@@ -27,8 +28,10 @@ public class ImportService {
             """;
 
     private final JdbcTemplate db;
-    public ImportService(JdbcTemplate db) {
+    private final OpeningPosting opening;
+    public ImportService(JdbcTemplate db,OpeningPosting opening) {
         this.db = db;
+        this.opening = opening;
     }
 
     private static String digest(byte[] source) {
@@ -150,6 +153,7 @@ public class ImportService {
                 case OPENING -> postOpening(actor,voucher,row);
             }
         }
+        if(type==ImportType.OPENING)opening.complete(lines.stream().map(row->row.code(2)).toList());
         db.update("UPDATE import_batch SET voucher_no=?, status='COMMITTED', version=version+1 WHERE batch_id=?",
                 voucher,id);
         return detail(actor,id);

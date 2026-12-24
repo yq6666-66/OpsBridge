@@ -181,7 +181,13 @@ public class MonitorService {
             }
             return Map.of("result",Objects.toString(alarm.get("order_no"),"已核查"));
         }
-        if("report".equals(input.action()) || "link".equals(input.action())){
+        // An automated link is evidence, not a human confirmation. Keep it when checked.
+        if(alarm.get("order_no")!=null){
+            require("check".equals(input.action())||("link".equals(input.action())&&alarm.get("order_no").equals(input.orderNo())),
+                    "已由联合规则关联，请记录核查结论");
+            no=(String)alarm.get("order_no");
+            allow(db.allowed(actor,(String)db.one("select device_code from work_order where no=?",no).get("device_code")));
+        }else if("report".equals(input.action()) || "link".equals(input.action())){
             String target=input.deviceCode();
             allow(target!=null && db.allowed(actor,target));
             require(!db.rows("select a.code from device a join device b on a.site_code=b.site_code and a.area=b.area where a.code=? and b.code=?",device,target).isEmpty(),"故障设备不属于测点所在区域");
