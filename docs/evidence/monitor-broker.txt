@@ -1,0 +1,20 @@
+OpsBridge / isolated monitoring verification
+Windows loopback, Mosquitto 2.1.4, Python 3.14, Paho MQTT 2.1.0, Java 21, H2 (MySQL mode)
+Broker log SHA256: F31CB9A4824EDA7BA7B0A4CC7887383E26F550C801A3E5E14E9692F396FF81EE
+Received QoS 1 PUBLISH count: 60
+Subscriber PUBACK count: 60
+1798044887: mosquitto version 2.1.4 running
+1798044888: Client auto-403A85F4-26C6-0E97-1EDA-69B9477DF4DF [127.0.0.1:59375] disconnected: not authorised.
+1798044903: Received SUBSCRIBE from opsbridge-demo
+1798044905: Received PUBACK from opsbridge-demo (Mid: 60, RC:0)
+
+result.log SHA256: 283A6EED7F7FB09B0C49F5BE84BBDD6A4DE2A39150E134B91921C1BE9E6D3DE3
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.09 s -- in cn.opsbridge.MonitorIntegrationTest
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-24T00:54:38+08:00
+
+broker-test.log SHA256: 633CE2C1132F2B9AEEC4918F2D4A73990D4EC9521F128313BCC6A743DE19A905
+Broker verification OK: applied=54 alarms=6 restored=6 active=0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.44 s -- in cn.opsbridge.MonitorBrokerIT
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-24T00:55:07+08:00

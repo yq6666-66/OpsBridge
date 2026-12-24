@@ -1,0 +1,52 @@
+{
+  "errorReport": {
+    "width": 578,
+    "content": 640,
+    "scrolled": 62,
+    "pageOverflow": 0
+  },
+  "touch": [
+    {
+      "control": "关闭",
+      "width": 36,
+      "height": 44
+    },
+    {
+      "control": "INPUT",
+      "width": 290,
+      "height": 44
+    },
+    {
+      "control": "扫码核验",
+      "width": 290,
+      "height": 44
+    },
+    {
+      "control": "正常异常并报修",
+      "width": 290,
+      "height": 44
+    },
+    {
+      "control": "TEXTAREA",
+      "width": 290,
+      "height": 81
+    },
+    {
+      "control": "取消",
+      "width": 142,
+      "height": 48
+    }
+  ],
+  "maskedDetail": true,
+  "colors": {
+    "body": "rgb(20, 38, 61)",
+    "background": "rgba(0, 0, 0, 0)",
+    "action": "rgb(255, 255, 255)",
+    "button": "rgb(22, 91, 204)"
+  },
+  "contrast": {
+    "body": 1.37,
+    "primary": 6.17,
+    "focusAgainstWhite": 4.04
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "recorded": "2026-12-23T17:13:25.682774+00:00",
+  "scope": "隔离演示库 HTTP，未启用 MQTT，通过演示采样接口回放",
+  "cases": [
+    "T03 端点、越限、断报、重发、迟到、恢复",
+    "T04 核查后关联原单及重复关联",
+    "T08 故障设备去重、趋势与汇总",
+    "T17 跨园区、岗位访问限制"
+  ],
+  "point": "T-01",
+  "alarmId": 1,
+  "orderNo": "WO-20261224-B4101BF1",
+  "orderStatus": "待派单",
+  "readings": 8,
+  "applied": 7,
+  "alarms": 1,
+  "recovered": true,
+  "createdDelta": 1,
+  "acceptedDelta": 0,
+  "devices": 5,
+  "failed": 2,
+  "faultRate": 40.0
+}

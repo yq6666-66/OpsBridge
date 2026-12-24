@@ -1,0 +1,38 @@
+{
+  "ok": true,
+  "batches": [
+    {
+      "type": "DEVICE",
+      "committed": 1,
+      "rejected": 1,
+      "retryUnchanged": true,
+      "export": true,
+      "errorWorkbook": true,
+      "denied": true
+    },
+    {
+      "type": "PART",
+      "committed": 1,
+      "rejected": 1,
+      "retryUnchanged": true,
+      "export": true,
+      "errorWorkbook": true,
+      "denied": true
+    },
+    {
+      "type": "OPENING",
+      "committed": 1,
+      "rejected": 1,
+      "retryUnchanged": true,
+      "export": true,
+      "errorWorkbook": true,
+      "denied": true
+    }
+  ],
+  "stock": {
+    "A01": 3,
+    "B01": 3
+  },
+  "ledgerEntries": 2,
+  "changedPayloadRejected": true
+}

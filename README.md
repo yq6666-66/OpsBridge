@@ -1,34 +1,48 @@
 # OpsBridge｜企业智能设备运维与工单管理系统
 
-**V1.0 首个开发构建已可本地运行。** 在模拟海洋馆完成巡检、报修、审核派单、维修领料、返修与独立验收。当前适用于本机演练，完整验收尚未完成。
+**企业独立交付候选 RC4 · 2026-12-24**　以模拟海洋馆的循环泵维修为主线。巡检员发现异常，主管审核和派单，维修员领料，仓管员出库，验收员可退回原单返修。可沿着同一张单查找告警、材料成本、耗时和模拟投递回执。
 
-[本地启动和岗位操作](docs/D06-local.md)　·　[首轮实测与原始记录](docs/D08-first-run.md)　·　[架构设计](03-架构设计/架构设计.md)　·　[实施与变更记录](08-变更记录/变更与确认.md)
+[本机工作台](http://127.0.0.1:18080/)　·　[3 分 41 秒实机演示](docs/evidence/demo-rc4.mp4)　·　[测试与限制](docs/D08-evaluation.md)　·　[后续开发方案](08-变更记录/企业独立交付计划.md)
 
-## 运行首版
+## 运行与复演
 
-Windows 使用 JDK 21、Node.js 24、pnpm 11.25.0 和已启动的 Docker Desktop（Linux 容器）。在项目根目录执行以下命令，首次运行需联网下载依赖。已有构建可双击 scripts/demo.cmd。
+Windows x64 启动 Docker Desktop 的 Linux 容器，准备 JDK 21。源码构建另需 Node.js 24 和 pnpm 11.25.0。首次下载依赖和容器镜像需要联网。在仓库根目录运行以下命令。
 
 ```powershell
 .\scripts\demo.cmd -Rebuild
 ```
 
-启动后打开 [本机工作台](http://127.0.0.1:18080/)。右上角可切换演示岗位。先选巡检员，在“巡检任务”打开 P-01，手工输入相同编码，选择“异常并报修”。按[岗位操作说明](docs/D06-local.md)继续。演示模式只监听本机，使用合成数据，禁止对外转发。
+本地交付 ZIP 中的 `OpsBridge` 已附带构建好的 JAR，可直接运行 `scripts\demo.cmd`。添加 `-LocalAI` 时脚本通过 Ollama 下载本地模型，未启用时仍能查原文。已有实例时直接打开工作台。右上角切换为巡检员，进入“巡检任务”，打开 P-01 的“执行巡检”。相机不可用时手输 P-01，选择“异常并报修”。按[分岗操作](docs/D06-local.md)继续。演示只限回环地址，禁止对外转发。
 
-![本机模拟环境的主管工作台](docs/evidence/workbench.png)
+Linux x86_64 在 ZIP 的 `enterprise-rc4` 内按 [D06 第 3 节](docs/D06-linux.md#3-制作及导入离线包)验证文件、创建独立状态目录并载入镜像。包索引摘要和实测结果见 [RC4 最终复装记录](docs/D06-final.md)。源码仓库不存放镜像、运行凭据或数据库副本。可从 `enterprise-rc4` 标签重新构建。重建包须重新核对摘要。
 
-## 当前工程
+![模拟海洋馆主管工作台](docs/evidence/rc3-workbench.png)
 
-| 路径 | 可运行内容 |
+## 工程与实现
+
+| 入口 | 实现 |
 | --- | --- |
-| [web](web) | Vue 3、TypeScript、Pinia、Vue Router、Element Plus 和 Vant。设备二维码、巡检、工单、领料、收货、消息及管理页面 |
-| [server](server) | Spring Boot 4.0.5 模块化单体、Spring Security、MyBatis-Plus、JdbcTemplate、Flyway 与 Apache POI。业务写入按操作标识去重 |
-| [deploy](deploy) | Docker Compose 启动 MySQL 8.4 和 Redis 7.4。当前业务以 MySQL 为准，Redis 已联通，字典缓存尚未启用 |
-| [scripts](scripts) | 本地启动、隔离库 HTTP 演练及 Excel 批次校验 |
-| [docs](docs) | 当前实现的启动步骤、分岗实测、截图和结论限制。下方九项原方案同时包含后续版本的目标 |
+| [前端](web) | Vue 3、TypeScript、Pinia、Element Plus、Vant 与 ECharts。电脑端、手机宽度任务页、场馆图和运营大屏 |
+| [服务端](server) | Spring Boot、Spring Security、MyBatis-Plus、JdbcTemplate、Flyway、POI。工单状态和库存凭证在事务内核对，写请求按操作标识查重 |
+| [部署](deploy) | MySQL 8.4 保存业务数据，Redis 7.4 缓存字典。Linux 单机通过 Nginx 提供 HTTPS，支持离线装载、备份和隔离恢复 |
+| [复测](scripts) | 独立库验证跨岗、导入、消息、同单并发、六类信号、浏览器和性能。写入脚本只用于专用测试库 |
+
+## 实施材料
+
+| 交付环节 | 阅读入口 |
+| --- | --- |
+| 需求与流程 | [D01 需求和技术选型](docs/D01-requirements.md) · [D02 业务流程图](docs/D02-process.md) · [D03 系统配置](docs/D03-configuration.md) |
+| 设计与接入 | [D04 实装架构](docs/D04-architecture.md) · [数据库](docs/D04-schema.md) · [库存核算](docs/D04-stock.md) · [监测契约](docs/D04-monitor.md) |
+| 迁移与安装 | [D05 导入](docs/D05-migration.md) · [Excel 模板和样例](docs/templates/) · [D06 本机](docs/D06-local.md) · [Linux 部署](docs/D06-linux.md) |
+| 培训与验收 | [D07 用户操作和培训](docs/D07-training.md) · [D08 评测](docs/D08-evaluation.md) · [130 个分支及 35 组页面](docs/D08-coverage.md) |
+| 运维与交接 | [D09 常见问题](docs/D09-support.md) · [D10 备份恢复](docs/D10-recovery.md) · [D11 体验与迭代](docs/D11-iterations.md) · [D12 切换和回退](docs/D12-cutover.md) |
+| 复盘与展示 | [RC4 技术复盘](docs/D13-retrospective.md) · [RC4 实机演示视频](docs/evidence/demo-rc4.mp4) |
+
+**交付边界。** 当前可独立部署和演练。真实传感器、企业微信与 ERP 尚未接入现场，消息回执来自模拟端。助手使用示例手册、授权案例和可选本地模型，仅作辅助。评测按批次列出实际观察。真机扫码、真人培训反馈与复测签收、独立主机完全断网安装仍待补证。下方为已批准的原始范围和验收样例。
 
 ## 已确认的范围
 
-**开发前方案 v0.11 定稿　·　2026-12-23　·　已批准开工，V1.0 开发中**
+**开发前方案 v0.11 定稿　·　2026-12-23　·　已批准开工，现为 RC4 候选**
 
 以模拟海洋馆的一张循环泵维修单为主线，串起巡检、报修、派单、维修领料、返修验收和实施交接。在 v0.10 九项确认的基础上，用户已确认将本轮联合修订纳入 v0.11 定稿。八项最终成果纳入交付范围。2026-12-23 用户明确批准开工，从 V1.0 基础业务版开始实施。
 
@@ -51,7 +65,7 @@ Windows 使用 JDK 21、Node.js 24、pnpm 11.25.0 和已启动的 Docker Desktop
 | V2.0 智能运维版 | 六类设备模拟、环境告警、统计大屏、七项 AI 辅助功能 | 31 | 35 | 70 | 105 | 20 |
 | V3.0 实施交付版 | 二维场馆图、模拟 ERP 和企业微信、Linux 部署、恢复、培训及验收 | 35 | 25 | 105 | 130 | 23 |
 
-页面按入口编号去重，分支按首次适用版本归类。V1.0 的 32 个分支直接写出 16 组页面，另在 T04-01 走查 M01、T06-01 走查 P15。两处都附在原分支留证。表中数字均为计划范围。首轮实测仅覆盖其中部分路径，详见 [D08 测试记录](docs/D08-first-run.md)。
+页面按入口编号去重，分支按首次适用版本归类。V1.0 的 32 个分支直接写出 16 组页面，另在 T04-01 走查 M01、T06-01 走查 P15。两处都附在原分支留证。表中数字均为计划范围。实际检查范围按 [D08 验收对照](docs/D08-coverage.md) 核对。
 
 **[八项最终成果与验收依据](01-项目概述/OpsBridge-八项最终成果.md)**　最终核对 GitHub 仓库、可运行系统、README 与架构说明、3～5 分钟实机视频、需求与选型文档、实测评测报告、真实体验与迭代记录、项目技术复盘。各项对应 D01 至 D13 的实施材料。另附[其他项目可复用的空白模板](01-项目概述/项目成果验收模板.md)。
 

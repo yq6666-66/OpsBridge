@@ -1,0 +1,43 @@
+OpsBridge RC3 | 传感器与时效样本验收
+执行环境：Windows 回环隔离副本，Java 21，Maven，test 配置，H2 MySQL 模式，关闭 MQTT 连接和后台定时扫描。仅使用合成记录。
+复跑命令：在 server 目录执行 mvn -B -ntp test -Dtest=SensorAcceptanceTest
+来源：07-质量与风险/OpsBridge-验收与复测计划.xlsx 的分支记录；server/src/test/java/cn/opsbridge/SensorAcceptanceTest.java。
+方法名均以 tXX_YY 开头，对应下列分支。时间按北京时间复算，H2 数据在测试后回滚，重启测试独立使用临时文件库。
+
+T03-01 先发 temp-0/1，26.2、26.4 ℃，提交后 JVM 正常退出。第二个 JVM 使用同一 H2 文件库，读回连续数 2，重发 temp-1 仍为 2 且无告警。temp-2 读数 26.5 ℃ 后核对 3 条数据、唯一告警 ID 和规则 v1。仅重启采集判定进程，未重启 Web 服务或外部代理。
+T03-02 先确认高温事件，关联维修中工单，依次发 09:29、09:30、09:31 的 26.0、25.9、25.8 ℃。连续正常 1、2 次不清除活动告警，第三次恢复，确认时间不变，工单仍在维修中。样本为历史回放，确认操作发生在本次执行期间。
+T03-03 活动告警断报，09:07 收到 27.1 ℃，再补传 09:05 的正常值。保留 09:04 至 09:07 断报记录，迟到样本仅历史，测点整行未变，恢复计数仍为零。查了采样和接收时间，未观察浏览器曲线。
+T03-04 L-01 依次上报 100、99、98、97 cm，前三次无告警，第四次产生唯一低水位告警，核对规则 v1、触发时刻、方向和活动告警号。
+T03-05 两次越限后通过 MQTT 回调分别输入错误主题、错误单位。两次均保留原测点整行和两条历史、零告警，随后合法第三次越限触发。未另起代理。
+T08-02 无设备区域故障率为空，有一台设备但无故障为 0.00%。本次只查服务返回值，未测页面文案。
+T08-03 仅一张工单，首日 23:50 报修，零点首次提交，次日退回、重交，00:30 通过验收。首日新增/验收为 1/0，次日为 0/1。两日合查一条明细，全程 40.00 分钟，首日未核定。
+T08-04 汇总账号可查验收量，不含金额和明细。工作区无原单与事件，按工单 ID 直查费用及仓储接口均为 403。未测试浏览器导出动作。
+T13-01 09:05、09:08、09:10、09:32、09:35 分别对应报修、接单、开工、提交、验收。按 API 时间复算响应 180 秒、修复 1620 秒，均满足时限。接口明细维修 22.00、修复 27.00、全程 30.00 分钟。采用人工报修样本，未演练全套派工。
+T13-03 调整同一待接单工单的报修时间，分别模拟已过 270、350、670 秒。各调用提醒两次，核对经办人 tech、主管 chief、负责人 lead 各一条提醒，三条时间非空。执行接单后未办提醒清零，再查仍三条。未等待真实定时器。
+T13-04 WO-RE-001 使用相对时钟模拟提交后第 2 分钟退回。待验收时无提醒，验收员退回后清空提交时刻，保留退回意见，主管获一次超时提醒。按事件时间差四舍五入到分，已用 32 分钟，超时 2 分钟。未检查页面显示。
+T13-05 WO-RE-001 独立样本，09:12 开工、09:35 提交、09:37 退回、09:40 重交、09:42 验收。两次提交和两条验收意见保留，实际维修 26.00 分钟、修复 35.00 分钟、全程 37.00 分钟，超时 300 秒。
+
+T08-01、T08-05、T13-02 不属于本类执行范围。以上不替代 MySQL、真实传感器、浏览器及人员验收。
+
+Maven / Surefire
+test SHA256 1D9DAC542701DBFECD6B7298B1610B8633F65BE0D95D1E44925B7E6DC81F33F1
+maven output SHA256 178F1F23E64082F64F56FCC8790AC8A675564D236C5F146AE202DB535517DD99
+Surefire XML SHA256 FF2BBEAEBE992277B857D82EEA4894DABBD03C4E468482CD515DADD220FBD93D
+T03-01 before JVM 356392 exited 0
+T03-01 after JVM 362844 exited 0
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 25.24 s -- in cn.opsbridge.SensorAcceptanceTest
+[INFO] BUILD SUCCESS
+[INFO] Total time:  45.967 s
+[INFO] Finished at: 2026-12-24T01:33:08+08:00
+t03_01_restartTwoJvmProcesses(Path) 5.469 s
+t03_02_confirmationAndRecoveryDoNotCloseRepair 0.045 s
+t03_03_lateNormalDoesNotFillOutage 0.021 s
+t03_04_waterLevelEndpointAndThreeLows 0.011 s
+t03_05_invalidTopicAndUnitDuringBreach 0.076 s
+t08_02_noDenominatorVersusNoFailures 0.007 s
+t08_03_midnightAndFortyMinuteRework 0.013 s
+t08_04_summaryDoesNotExposeOrdersOrCosts 2.932 s
+t13_01_threeMinuteResponseAndTwentySevenMinuteRepairSla 0.016 s
+t13_03_responseReminderEscalationAndStop 0.018 s
+t13_04_returnAtThirtyTwoMinutesResumesOriginalClock 0.012 s
+t13_05_resubmissionAndBothOpinions 0.013 s

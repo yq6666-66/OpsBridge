@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-23T17:50:48.429005+00:00",
+  "ok": true,
+  "records": [
+    {
+      "order": 17,
+      "message": 54,
+      "version": 1,
+      "seen": true
+    },
+    {
+      "order": 18,
+      "message": 55,
+      "version": 1,
+      "seen": false
+    }
+  ],
+  "priorSession": 401,
+  "oldReceipt": 403,
+  "oldMessage": 403,
+  "oldOrder": 403,
+  "status": "切回后原两张单均待审核，各有一条待办"
+}

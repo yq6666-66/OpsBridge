@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "order": "WO-20261224-3D8C0D05",
+  "category": "停用验证efd3254",
+  "newOptions": [
+    "其他",
+    "机械故障",
+    "电气故障",
+    "管路渗漏",
+    "运行异常"
+  ],
+  "logout": "2026-12-23T17:47:30.250448+00:00",
+  "denied": {
+    "status": 403,
+    "requestId": null,
+    "apiAuditFound": false
+  },
+  "oldMessage": "已办结",
+  "orderStatus": "待派单",
+  "approvalEvents": 1,
+  "openTasks": 1
+}

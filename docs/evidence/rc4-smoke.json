@@ -1,0 +1,79 @@
+{
+  "startedAt": "2026-12-23T17:34:23.952996+00:00",
+  "ok": true,
+  "scope": "HTTP 模拟分岗，未验证真实界面或实际网络超时",
+  "checks": [
+    {
+      "scenario": "登录、演练数据和跨站请求保护",
+      "elapsedMs": 1844,
+      "roles": 5,
+      "csrfRejected": true
+    },
+    {
+      "scenario": "T04-01 重复调度与巡检报修",
+      "elapsedMs": 768,
+      "taskId": 4,
+      "orderId": 7,
+      "mismatchRejected": true
+    },
+    {
+      "scenario": "T05-01、T05-02、T05-05 退回补充、越权审批、改派与开工顺序",
+      "elapsedMs": 12614,
+      "unauthorizedApprovalRejected": true,
+      "formerAssigneeRejected": true,
+      "earlyStartRejected": true
+    },
+    {
+      "scenario": "T06-03 多行缺料整单回滚",
+      "elapsedMs": 1544,
+      "balances": [
+        3,
+        1
+      ],
+      "newDeductions": 0,
+      "rollbackProof": true,
+      "unrelatedKey": "UNRESOLVED"
+    },
+    {
+      "scenario": "T06-01 至 T06-02 同单并发、丢弃响应体后查回原凭证",
+      "elapsedMs": 5232,
+      "pickingId": 2,
+      "workers": 8,
+      "uniqueKeys": 5,
+      "issueNo": "CK-3FE48FD1EFE04E7DAFDDD7573D0A4C7A",
+      "newDeductions": 1,
+      "balance": 2,
+      "warningsAdded": 1
+    },
+    {
+      "scenario": "T06-04 两张领料单争用最后一件",
+      "elapsedMs": 1506,
+      "pickingIds": [
+        3,
+        4
+      ],
+      "newDeductions": 1,
+      "balance": 0
+    },
+    {
+      "scenario": "T05-03 至 T05-04 返修、独立验收和旧出库重放",
+      "elapsedMs": 2900,
+      "submissions": 2,
+      "inspections": 2,
+      "status": "已验收"
+    },
+    {
+      "scenario": "T16-01 至 T16-03 分类停用、同键报修重试、已读与办结",
+      "elapsedMs": 1588,
+      "orderId": 8,
+      "initialNotifications": 1,
+      "inactiveCategoryRejected": true
+    },
+    {
+      "scenario": "T01-03 注销后重用旧会话",
+      "elapsedMs": 1350,
+      "oldSessionRejected": true
+    }
+  ],
+  "elapsedMs": 29345
+}

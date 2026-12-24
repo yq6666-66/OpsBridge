@@ -1,0 +1,40 @@
+-------------------------------------------------------------------------------
+Test set: cn.opsbridge.ApprovalAcceptanceTest
+-------------------------------------------------------------------------------
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.56 s -- in cn.opsbridge.ApprovalAcceptanceTest
+-------------------------------------------------------------------------------
+Test set: cn.opsbridge.EnterpriseIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.416 s -- in cn.opsbridge.EnterpriseIntegrationTest
+-------------------------------------------------------------------------------
+Test set: cn.opsbridge.imports.ImportIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.059 s -- in cn.opsbridge.imports.ImportIntegrationTest
+-------------------------------------------------------------------------------
+Test set: cn.opsbridge.MaterialAcceptanceTest
+-------------------------------------------------------------------------------
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.549 s -- in cn.opsbridge.MaterialAcceptanceTest
+-------------------------------------------------------------------------------
+Test set: cn.opsbridge.MonitorBoundaryTest
+-------------------------------------------------------------------------------
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.128 s -- in cn.opsbridge.MonitorBoundaryTest
+-------------------------------------------------------------------------------
+Test set: cn.opsbridge.MonitorIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.188 s -- in cn.opsbridge.MonitorIntegrationTest
+-------------------------------------------------------------------------------
+Test set: cn.opsbridge.SensorAcceptanceTest
+-------------------------------------------------------------------------------
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.018 s -- in cn.opsbridge.SensorAcceptanceTest
+-------------------------------------------------------------------------------
+Test set: cn.opsbridge.StockBoundaryTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.741 s -- in cn.opsbridge.StockBoundaryTest
+-------------------------------------------------------------------------------
+Test set: cn.opsbridge.StockIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in cn.opsbridge.StockIntegrationTest
+-------------------------------------------------------------------------------
+Test set: cn.opsbridge.TransactionBoundaryTest
+-------------------------------------------------------------------------------
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.612 s -- in cn.opsbridge.TransactionBoundaryTest

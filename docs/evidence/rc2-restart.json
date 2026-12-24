@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "counts": {
+    "tasks": 4,
+    "orders": 90,
+    "events": 127,
+    "stock": 6,
+    "ledger": 10
+  },
+  "rollback": true,
+  "order": "WO-20261224-246EAE4A",
+  "voucher": "RK-16FA2B9B0E6F4121A557D78AC2DDAB39",
+  "receipts": {
+    "STOCK-11": "ACK-588229a0-55c2-4ec9-b6c8-244ac5f31621",
+    "MSG-145": "ACK-68002f9f-7c3b-4b3b-a224-25cef4864224"
+  }
+}

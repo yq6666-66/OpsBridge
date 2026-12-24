@@ -1,0 +1,9 @@
+{
+  "startedAt": "2026-12-23T17:34:01.096598+00:00",
+  "ok": false,
+  "scope": "HTTP 模拟分岗，未验证真实界面或实际网络超时",
+  "checks": [],
+  "running": "登录、演练数据和跨站请求保护",
+  "error": "URLError",
+  "elapsedMs": 2274
+}

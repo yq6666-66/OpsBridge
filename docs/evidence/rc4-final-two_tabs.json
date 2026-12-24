@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "order": "WO-20261224-82F5B5AB",
+  "category": "停用验证4505199",
+  "newOptions": [
+    "其他",
+    "机械故障",
+    "电气故障",
+    "管路渗漏",
+    "运行异常"
+  ],
+  "logout": "2026-12-23T17:51:22.532474+00:00",
+  "denied": {
+    "actor": "anonymous",
+    "requestId": "a86fcdfd-3ea5-42fa-9417-3f974c3c216e",
+    "route": "/api/v1/work-orders/20/actions",
+    "status": 403,
+    "createdAt": "2026-12-23T17:51:22Z"
+  },
+  "oldMessage": "已办结",
+  "orderStatus": "待派单",
+  "approvalEvents": 1,
+  "openTasks": 1
+}
