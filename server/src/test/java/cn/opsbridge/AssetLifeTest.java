@@ -21,6 +21,23 @@ class AssetLifeTest {
     @Autowired AssetLifeApi api;
     private final TestingAuthenticationToken chief=new TestingAuthenticationToken("chief","","ROLE_CHIEF");
 
+    @Test void businessDatesRoundTripAsCalendarDays(){
+        String code="TEST-LIFE-DATE";
+        db.run("""
+            insert into device(code,name,model,area,status,enabled_on,next_due)
+            values(?,'日期样本','X','A区','运行','2023-12-31','2024-02-29')
+            """,code);
+        api.profile(chief,code,"date-roundtrip",Map.of("serial","LIFE-DATE","start","2024-01-01",
+            "warranty","2027-01-01","cost","1000","residual","100","months",36,"revision",0));
+        var result=api.view(chief,code);
+        var asset=(Map<?,?>) result.get("asset");
+        var profile=(Map<?,?>) result.get("profile");
+        assertEquals("2023-12-31",asset.get("enabled_on"));
+        assertEquals("2024-02-29",asset.get("next_due"));
+        assertEquals("2024-01-01",profile.get("capitalized_on"));
+        assertEquals("2027-01-01",profile.get("warranty_until"));
+    }
+
     @Test void monthlyRoundingDoesNotDriftBelowResidual() {
         var start=LocalDate.of(2024,1,31);
         var cost=new BigDecimal("100.00");

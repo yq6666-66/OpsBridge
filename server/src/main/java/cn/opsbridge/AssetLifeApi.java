@@ -27,7 +27,8 @@ class AssetLifeApi {
 
     private Map<String,Object> access(String actor,String code,boolean write) {
         var rows=db.rows("""
-            select d.code,d.area,d.site_code,d.lifecycle,d.next_due,d.enabled_on,d.status,
+            select d.code,d.area,d.site_code,d.lifecycle,cast(d.next_due as char(10)) next_due,
+                   cast(d.enabled_on as char(10)) enabled_on,d.status,
                    s.role_code,s.area_scope from device d
             join staff s on s.site_code=d.site_code and (s.area_scope='*' or s.area_scope=d.area)
             where d.code=? and s.username=? and s.enabled=true and s.role_code in ('CHIEF','LEAD','ADMIN')
@@ -68,7 +69,8 @@ class AssetLifeApi {
             """,code,code,code);
         result.put("indicators",status);
         var profiles=db.rows("""
-            select id,serial_no,warranty_until,capitalized_on,cost,residual,useful_months,actor,saved_at
+            select id,serial_no,cast(warranty_until as char(10)) warranty_until,
+                   cast(capitalized_on as char(10)) capitalized_on,cost,residual,useful_months,actor,saved_at
             from asset_profile where device_code=? order by id desc limit 1
             """,code);
         if(!profiles.isEmpty()){

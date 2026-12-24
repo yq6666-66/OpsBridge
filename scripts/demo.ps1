@@ -21,13 +21,13 @@ try {
     Invoke-OpsCommand docker @('compose','-f','deploy/compose.yaml','up','-d','--wait')
     $jar='server/target/opsbridge-1.0.0-SNAPSHOT.jar'
     if($V3 -and !$Rebuild){
-        $jar='runtime/v3rc.jar'
+        $jar='runtime/v3b.jar'
         if(Test-Path $jar){
             $sha=[Security.Cryptography.SHA256]::Create()
             $stream=[IO.File]::OpenRead((Join-Path $PWD $jar))
             try {$digest=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')}
             finally {$stream.Dispose();$sha.Dispose()}
-            if($digest -ne '631F9D832335E0B9A756CC2E5D7F8BE7DAAA13D3734F3C81822ECD0F7EE46CA4'){throw 'Candidate JAR mismatch. Run demo-v3.cmd -Rebuild from source.'}
+            if($digest -ne '0F2D9669FBD607AC5808138659B0CD5CEEAD0946B3481D598A832852626F2C83'){throw 'Candidate JAR mismatch. Run demo-v3.cmd -Rebuild from source.'}
         } else {$Rebuild=$true}
     }
     if($Rebuild -or !(Test-Path $jar)){
