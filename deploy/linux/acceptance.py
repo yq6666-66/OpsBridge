@@ -89,7 +89,8 @@ def main():
               "opsbridge_delivery_test_rc2_upgrade","opsbridge_delivery_test_rc3",
               "opsbridge_delivery_test_rc4"}
     if a.v3:
-        projects={"opsbridge_delivery_test_v3","opsbridge_delivery_test_v3_online","opsbridge_delivery_test_v3_replay"}
+        projects={"opsbridge_delivery_test_"+series+suffix
+                  for series in ("v3","v3b","v3b_lab") for suffix in ("","_online","_replay")}
         check(cfg.get("OB_JOBS")=="false","V3 fixture requires --isolated")
     check(cfg["OB_PROJECT"] in projects and cfg["OB_LISTEN"]=="127.0.0.1",
           "Dedicated loopback test project required")

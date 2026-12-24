@@ -1,0 +1,10 @@
+networks:
+  entry:
+    ipam:
+      config:
+        - subnet: ${OB_LAB_ENTRY:?}
+  backend:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${OB_LAB_BACKEND:?}

@@ -1,6 +1,7 @@
 """OpsBridge single-host delivery. Python 3.10+ and Docker Compose v2+."""
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 FILES = ("ops.py", "recovery.py", "acceptance.py", "drill_v3.py", "gateway.conf", "compose.yaml", "prometheus.yml",
-         "datasource.yml", "images.json", "Dockerfile", "connectors.yaml")
+         "datasource.yml", "images.json", "Dockerfile", "connectors.yaml", "lab-network.yaml")
 BASE = ("database", "cache", "gateway", "api")
 MONITOR = ("prometheus", "grafana", "node")
 
@@ -146,6 +147,14 @@ def empty_project(project):
 def init(state, args):
     check(not state.exists(), "Use a new state directory. No changes made.")
     check(re.fullmatch(r"opsbridge_[a-z0-9_]{1,35}", args.project), "Use an opsbridge_* project name")
+    networks={}
+    if args.lab_subnet:
+        check(args.isolated and args.listen=="127.0.0.1","Lab subnets require isolated loopback")
+        net=ipaddress.IPv4Network(args.lab_subnet)
+        check(net.prefixlen==24 and net.subnet_of(ipaddress.IPv4Network("10.0.0.0/8")),
+              "Select an unused 10.x.y.0/24 subnet")
+        entry,backend=net.subnets()
+        networks={"OB_LAB_ENTRY":str(entry),"OB_LAB_BACKEND":str(backend)}
     empty_project(args.project)
     state.mkdir(mode=0o700, parents=True)
     tls = state / "tls"
@@ -163,6 +172,7 @@ def init(state, args):
            ("BOOTSTRAP","GRAFANA_PASSWORD","DB_PASSWORD","ROOT_PASSWORD")}
     cfg.update(OB_PORT=str(args.port), OB_LISTEN=args.listen, OB_GRAFANA_PORT=str(args.grafana_port),
                OB_PROJECT=args.project, OB_JOBS="false" if args.isolated else "true")
+    cfg.update(networks)
     dump(state / "config.json", cfg)
     print("Credentials written to the protected config.json. Keep it outside source control.")
 
@@ -188,6 +198,10 @@ class Deployment:
         for key, v in lock["images"].items():
             self.env[f"OB_{key.upper()}_IMAGE"] = v["image"]
         self.compose = ["docker", "compose", "-p", self.project, "-f", str(ROOT/"compose.yaml")]
+        if self.cfg.get("OB_LAB_ENTRY"):
+            check(self.cfg["OB_LISTEN"]=="127.0.0.1" and self.cfg["OB_JOBS"]=="false",
+                  "Lab subnets require isolated loopback")
+            self.compose.extend(["-f",str(ROOT/"lab-network.yaml")])
         mqtt=self.cfg.get("OB_MQTT_URL","")
         if mqtt or self.cfg.get("OB_AI_ENABLED")=="true":
             check(self.cfg["OB_JOBS"]=="true","Isolated deployments cannot load connectors")
@@ -266,6 +280,7 @@ def main():
     a.add_argument("--grafana-port",type=int,default=18300)
     a.add_argument("--local-tls",action="store_true")
     a.add_argument("--isolated",action="store_true",help="Disable scheduled jobs for staging")
+    a.add_argument("--lab-subnet",help="Use an available 10.x.y.0/24 for isolated local staging")
     a.add_argument("--cert",type=Path)
     a.add_argument("--key",type=Path)
     for action in ("online","pack"):

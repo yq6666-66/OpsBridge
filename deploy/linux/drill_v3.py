@@ -10,8 +10,7 @@ import time
 
 from ops import ROOT, check, dump, read, sha
 
-PROJECTS = {"offline":"opsbridge_delivery_test_v3", "online":"opsbridge_delivery_test_v3_online",
-            "replay":"opsbridge_delivery_test_v3_replay"}
+PROJECT_SUFFIX = {"offline":"", "online":"_online", "replay":"_replay"}
 
 
 def run():
@@ -30,13 +29,18 @@ def run():
     evidence=root/(mode+"-result.json")
     check(not evidence.exists(),"Retain prior results. Use fresh states for a new rehearsal.")
     cfg=read(state/"config.json")
-    check(cfg["OB_PROJECT"]==PROJECTS[phase] and cfg["OB_LISTEN"]=="127.0.0.1"
+    base="opsbridge_delivery_test_v3"
+    for series in ("b","b_lab"):
+        if cfg["OB_PROJECT"]==base+series+PROJECT_SUFFIX[phase]:
+            base+=series
+            break
+    check(cfg["OB_PROJECT"]==base+PROJECT_SUFFIX[phase] and cfg["OB_LISTEN"]=="127.0.0.1"
           and cfg["OB_JOBS"]=="false" and not cfg.get("OB_CONNECTOR_NETWORK"),
           "Use only local isolated test states")
     env={**os.environ,"PYTHONUTF8":"1"}
     if mode in ("replay","return-to-source"):
         check(args.trusted_backup==sha(backup/"manifest.json"),"Supply the original backup digest")
-        check(read(backup/"manifest.json")["project"]==PROJECTS["offline"],"Wrong source project")
+        check(read(backup/"manifest.json")["project"]==base,"Wrong source project")
         env["OPS_BACKUP_SHA256"]=args.trusted_backup
     if mode!="return-to-source":
         check(not (state/"installed.json").exists() and not (state/"test-credentials.json").exists(),
@@ -48,7 +52,7 @@ def run():
     if mode=="online":
         check(args.jar is not None and args.jar.is_file(),"Provide the candidate jar")
     begin=time.monotonic()
-    stats={"project":PROJECTS[phase],"mode":mode,"started_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
+    stats={"project":cfg["OB_PROJECT"],"mode":mode,"started_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
     def call(script,*params,expected_error=None):
         proc=subprocess.run([sys.executable,ROOT/script,*params],env=env,text=True,encoding="utf8",
                             stdout=subprocess.PIPE,stderr=subprocess.STDOUT,errors="replace")
