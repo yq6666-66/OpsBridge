@@ -1,0 +1,14 @@
+{
+  "build": "v3b",
+  "artifactSha256": "0f2d9669fbd607ac5808138659b0cd5ceead0946b3481d598a832852626f2c83",
+  "port": 18148,
+  "completedAt": "2026-12-24T12:20:25+00:00",
+  "source": "scripts/keyboard_review.py",
+  "order": "WO-20261224-7249…",
+  "tabsToApprove": 20,
+  "escapedAndReturned": true,
+  "tabsToSubmit": 2,
+  "status": "待派单",
+  "width": 640,
+  "overflow": 0
+}

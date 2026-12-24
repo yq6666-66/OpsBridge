@@ -1,0 +1,16 @@
+{
+  "build": "v3b",
+  "artifactSha256": "0f2d9669fbd607ac5808138659b0cd5ceead0946b3481d598a832852626f2c83",
+  "port": 18148,
+  "completedAt": "2026-12-24T12:20:23+00:00",
+  "source": "scripts/implementation_review.py",
+  "at": "2026-12-24T12:20:23.983094+00:00",
+  "ok": true,
+  "widths": [
+    1366,
+    360
+  ],
+  "scope": "Chromium 界面自动操作与文本报告核对",
+  "batch": "IM-6dbeca2e…",
+  "voucher": "IN-6dbeca2e…"
+}

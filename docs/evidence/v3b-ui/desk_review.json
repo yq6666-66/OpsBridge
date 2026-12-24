@@ -1,0 +1,51 @@
+{
+  "build": "v3b",
+  "artifactSha256": "0f2d9669fbd607ac5808138659b0cd5ceead0946b3481d598a832852626f2c83",
+  "port": 18148,
+  "completedAt": "2026-12-24T12:20:53+00:00",
+  "source": "scripts/desk_review.py",
+  "method": "Chromium 自动操作，非真人反馈或真机相机结果",
+  "time": "2026-12-24T12:20:43.569843+00:00",
+  "steps": [
+    {
+      "step": "从账号菜单切换巡检员",
+      "elapsedMs": 310
+    },
+    {
+      "step": "待办优先，待巡检任务列表找到 P-01",
+      "elapsedMs": 413
+    },
+    {
+      "step": "打开执行巡检",
+      "elapsedMs": 1147
+    },
+    {
+      "step": "浏览器无相机授权，出现手输提示",
+      "elapsedMs": 2254
+    },
+    {
+      "step": "错误编号拦截，无任务提交",
+      "elapsedMs": 2364
+    },
+    {
+      "step": "改为手输正确编号，取消后任务仍待办",
+      "elapsedMs": 2587
+    },
+    {
+      "step": "仓储页账号菜单可点击切换",
+      "elapsedMs": 4201
+    },
+    {
+      "step": "首次请求失败未呈现假读数",
+      "elapsedMs": 4601
+    },
+    {
+      "step": "刷新失败标记过期并保留上次更新时间",
+      "elapsedMs": 4911
+    },
+    {
+      "step": "切换东园区后仅查看东园设备，再切回默认园区",
+      "elapsedMs": 6929
+    }
+  ]
+}

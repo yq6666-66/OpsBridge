@@ -1,0 +1,15 @@
+{
+  "beforeEngine": "本地 Qwen · 报表摘要",
+  "baselineCostVisible": true,
+  "started": "2026-12-24T12:28:38.133787+00:00",
+  "revoked": "2026-12-24T12:28:38.287195+00:00",
+  "finished": "2026-12-24T12:28:38.354623+00:00",
+  "status": 403,
+  "fields": [
+    "message",
+    "code",
+    "requestId"
+  ],
+  "leaks": false,
+  "newSession": 403
+}

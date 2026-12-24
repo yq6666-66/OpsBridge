@@ -1,0 +1,141 @@
+{
+  "ok": true,
+  "case": "T03-03",
+  "lastValid": {
+    "code": "T-01",
+    "deviceCode": "T-02",
+    "deviceName": "恒温机组",
+    "deviceStatus": "检修",
+    "area": "A区",
+    "site": "MAIN",
+    "metric": "水温",
+    "unit": "℃",
+    "latest": 26.5,
+    "x": 38,
+    "y": 28,
+    "sampledAt": 1798114168257,
+    "consecutive": 0,
+    "activeId": 13,
+    "lastRule": 1,
+    "low": 22.0,
+    "high": 26.0,
+    "revision": 1,
+    "cycles": 3,
+    "starts": 0,
+    "state": "断报"
+  },
+  "first": {
+    "code": "T-01",
+    "deviceCode": "T-02",
+    "deviceName": "恒温机组",
+    "deviceStatus": "检修",
+    "area": "A区",
+    "site": "MAIN",
+    "metric": "水温",
+    "unit": "℃",
+    "latest": 25.8,
+    "x": 38,
+    "y": 28,
+    "sampledAt": 1798114337161,
+    "consecutive": 1,
+    "activeId": 13,
+    "lastRule": 1,
+    "low": 22.0,
+    "high": 26.0,
+    "revision": 1,
+    "cycles": 3,
+    "starts": 0,
+    "state": "告警"
+  },
+  "second": {
+    "code": "T-01",
+    "deviceCode": "T-02",
+    "deviceName": "恒温机组",
+    "deviceStatus": "检修",
+    "area": "A区",
+    "site": "MAIN",
+    "metric": "水温",
+    "unit": "℃",
+    "latest": 25.7,
+    "x": 38,
+    "y": 28,
+    "sampledAt": 1798114397161,
+    "consecutive": 2,
+    "activeId": 13,
+    "lastRule": 1,
+    "low": 22.0,
+    "high": 26.0,
+    "revision": 1,
+    "cycles": 3,
+    "starts": 0,
+    "state": "告警"
+  },
+  "gaps": [
+    {
+      "sinceMs": 1798114288257,
+      "resumedMs": 1798114337161
+    }
+  ],
+  "samples": [
+    {
+      "messageId": "restart-back2",
+      "sampledAt": 1798114397161,
+      "receivedAt": 1798114398321,
+      "amount": 25.7,
+      "applied": true,
+      "revision": 1,
+      "consecutive": 2,
+      "alarmId": 13
+    },
+    {
+      "messageId": "restart-back1",
+      "sampledAt": 1798114337161,
+      "receivedAt": 1798114398213,
+      "amount": 25.8,
+      "applied": true,
+      "revision": 1,
+      "consecutive": 1,
+      "alarmId": 13
+    },
+    {
+      "messageId": "restart-2",
+      "sampledAt": 1798114168257,
+      "receivedAt": 1798114251804,
+      "amount": 26.5,
+      "applied": true,
+      "revision": 1,
+      "consecutive": 0,
+      "alarmId": 13
+    },
+    {
+      "messageId": "restart-1",
+      "sampledAt": 1798114108257,
+      "receivedAt": 1798114183366,
+      "amount": 26.4,
+      "applied": true,
+      "revision": 1,
+      "consecutive": 2,
+      "alarmId": null
+    },
+    {
+      "messageId": "restart-late",
+      "sampledAt": 1798114078257,
+      "receivedAt": 1798114251981,
+      "amount": 25.2,
+      "applied": false,
+      "revision": 1,
+      "consecutive": 0,
+      "alarmId": null
+    },
+    {
+      "messageId": "restart-0",
+      "sampledAt": 1798114048257,
+      "receivedAt": 1798114183303,
+      "amount": 26.2,
+      "applied": true,
+      "revision": 1,
+      "consecutive": 1,
+      "alarmId": null
+    }
+  ]
+}

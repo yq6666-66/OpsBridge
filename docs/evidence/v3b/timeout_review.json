@@ -1,0 +1,23 @@
+{
+  "scope": "Chromium 真实写库，延迟响应超过 20 秒，模拟网络故障",
+  "T04-02": {
+    "task": "P-01",
+    "input": "P-02",
+    "unchanged": true
+  },
+  "T06-02": {
+    "elapsed": 20.14,
+    "posts": 1,
+    "stockBefore": 12,
+    "stockAfter": 11,
+    "receiptPrefix": "CK-1D33F1",
+    "blockedRepeat": true,
+    "readBack": true
+  },
+  "T07-04": {
+    "elapsed": 20.52,
+    "batchPrefix": "IM-2187750",
+    "receiptCount": 1,
+    "state": "COMMITTED"
+  }
+}

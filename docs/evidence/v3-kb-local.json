@@ -1,0 +1,116 @@
+{
+  "build": "preview3",
+  "artifactSha256": "90082cf18fcc108cd15dfb0f3ae14faf751bc188083cd45e3b77fa0dcd03fcbf",
+  "at": "2026-12-24T11:53:29.247031+00:00",
+  "ok": true,
+  "scope": "固定样例手册检索、引用与授权，非开放场景生成质量",
+  "topCitation": {
+    "count": 10,
+    "correct": 10
+  },
+  "insufficient": {
+    "count": 2,
+    "correct": 2
+  },
+  "forbiddenSearches": 5,
+  "leaks": 0,
+  "draftEngine": "本地 Qwen 证据排序",
+  "observations": [
+    {
+      "question": "水泵流量不足",
+      "expected": "OB-M01 §2",
+      "citation": "OB-M01 §2 · v1",
+      "correct": true,
+      "engine": "本地 Qwen 证据排序",
+      "ms": 276
+    },
+    {
+      "question": "循环泵供水偏低",
+      "expected": "OB-M01 §2",
+      "citation": "OB-M01 §2 · v1",
+      "correct": true,
+      "engine": "本地 Qwen 证据排序",
+      "ms": 207
+    },
+    {
+      "question": "密封渗漏",
+      "expected": "OB-M01 §2",
+      "citation": "OB-M01 §2 · v1",
+      "correct": true,
+      "engine": "本地 Qwen 证据排序",
+      "ms": 216
+    },
+    {
+      "question": "恒温机温差过大",
+      "expected": "OB-M02 §3",
+      "citation": "OB-M02 §3 · v1",
+      "correct": true,
+      "engine": "本地 Qwen 证据排序",
+      "ms": 201
+    },
+    {
+      "question": "水温突变",
+      "expected": "OB-M02 §3",
+      "citation": "OB-M02 §3 · v1",
+      "correct": true,
+      "engine": "本地 Qwen 证据排序",
+      "ms": 225
+    },
+    {
+      "question": "液位传感器断报",
+      "expected": "OB-M03 §1",
+      "citation": "OB-M03 §1 · v1",
+      "correct": true,
+      "engine": "本地 Qwen 证据排序",
+      "ms": 357
+    },
+    {
+      "question": "水位跳变",
+      "expected": "OB-M03 §1",
+      "citation": "OB-M03 §1 · v1",
+      "correct": true,
+      "engine": "本地 Qwen 证据排序",
+      "ms": 199
+    },
+    {
+      "question": "砂缸压差升高",
+      "expected": "OB-M04 §4",
+      "citation": "OB-M04 §4 · v1",
+      "correct": true,
+      "engine": "本地 Qwen 证据排序",
+      "ms": 234
+    },
+    {
+      "question": "过滤器滤芯",
+      "expected": "OB-M04 §4",
+      "citation": "OB-M04 §4 · v1",
+      "correct": true,
+      "engine": "本地 Qwen 证据排序",
+      "ms": 220
+    },
+    {
+      "question": "增氧风机振动",
+      "expected": "OB-M05 §2",
+      "citation": "OB-M05 §2 · v1",
+      "correct": true,
+      "engine": "本地 Qwen 证据排序",
+      "ms": 210
+    },
+    {
+      "question": "月球车故障",
+      "expected": null,
+      "citation": "",
+      "correct": true,
+      "engine": "本地资料库",
+      "ms": 40
+    },
+    {
+      "question": "食堂菜单",
+      "expected": null,
+      "citation": "",
+      "correct": true,
+      "engine": "本地资料库",
+      "ms": 46
+    }
+  ]
+}

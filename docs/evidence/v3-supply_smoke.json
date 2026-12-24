@@ -1,0 +1,15 @@
+{
+  "purchase": [
+    10,
+    130.0
+  ],
+  "received": 8,
+  "frozen": 2,
+  "onHand": 104.0,
+  "inTransit": 26.0,
+  "concurrentDispatch": true,
+  "events": 4,
+  "issued": 1,
+  "returned": 1,
+  "final": 10
+}

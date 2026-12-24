@@ -1,0 +1,203 @@
+{
+  "build": "f1fb129",
+  "T20-02": {
+    "alarm": {
+      "id": 1,
+      "code": "Q-01",
+      "revision": 1,
+      "direction": -1,
+      "openedAt": 1798115307463,
+      "lastAt": 1798115307463,
+      "peak": 37.0,
+      "restoredAt": null,
+      "acknowledgedBy": "chief",
+      "ackAt": 1798115308509,
+      "checkedBy": "chief",
+      "conclusion": "已确认现场，保留规则关联",
+      "orderNo": "WO-20261224-30FB0227"
+    },
+    "source": {
+      "id": "告警 #1",
+      "title": "Q-01 · P-01",
+      "keys": "",
+      "excerpt": "流量峰值 37.00000m³/h，规则版本 1",
+      "manualId": null,
+      "version": null
+    },
+    "answer": "告警 #1 Q-01 · P-01 流量峰值 37.00000m³/h，规则版本 1。待核实情况：循环泵流量不足。建议分类：运行异常。优先级待现场负责人确认。待补录设备编号、时间与现场记录。参考 告警 #1，流量峰值 37.00000m³/h，规则版本 1",
+    "engine": "本地 Qwen 证据排序",
+    "before": 7,
+    "after": 7,
+    "ordersUnchanged": true
+  },
+  "T20-03": {
+    "order": {
+      "no": "WO-DEMO-002",
+      "deviceCode": "T-02",
+      "status": "维修中",
+      "description": "恒温机组出水温度波动",
+      "version": 1
+    },
+    "summary": {
+      "engine": "本地 Qwen 证据排序",
+      "answer": "维修总结草稿 · WO-DEMO-002 · 维修中 · 恒温机组出水温度波动。暂无完工记录",
+      "sources": [
+        {
+          "id": "WO-DEMO-002",
+          "title": "T-02 · HT-200 · 运行异常",
+          "keys": "",
+          "excerpt": "维修中 · 恒温机组出水温度波动。暂无完工记录",
+          "manualId": null,
+          "version": null
+        }
+      ]
+    },
+    "eventsUnchanged": true,
+    "ordersUnchanged": true
+  },
+  "unauthorized": {
+    "engine": "本地资料库",
+    "answer": "授权范围内证据不足，请补充设备、故障现象或工单编号。",
+    "sources": []
+  },
+  "T20-05": {
+    "month": {
+      "engine": "本地 Qwen · 报表摘要",
+      "answer": "月报草稿 · MAIN · 全部授权区域 · 2026-12-01 至 2026-12-24 · 新增 7 单，验收 0 单，设备故障率 50.00%，平均维修时长 无样本，已核定维修费 0 元。",
+      "sources": [
+        {
+          "id": "运营大屏",
+          "title": "MAIN · 全部授权区域 · 2026-12-01 至 2026-12-24",
+          "keys": "",
+          "excerpt": "新增 7 单，验收 0 单，设备故障率 50.00%，平均维修时长 无样本，已核定维修费 0 元",
+          "manualId": null,
+          "version": null
+        }
+      ]
+    },
+    "created": 7,
+    "accepted": 0,
+    "days": [
+      {
+        "date": "2026-12-01",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-02",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-03",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-04",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-05",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-06",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-07",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-08",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-09",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-10",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-11",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-12",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-13",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-14",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-15",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-16",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-17",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-18",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-19",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-20",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-21",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-22",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-23",
+        "accepted": 0,
+        "created": 0
+      },
+      {
+        "date": "2026-12-24",
+        "accepted": 0,
+        "created": 7
+      }
+    ]
+  }
+}

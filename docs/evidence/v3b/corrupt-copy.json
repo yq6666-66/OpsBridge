@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-24T12:30:23.835646+00:00",
+  "manifest": "43291197c6f7c8cbfc629e887b316a3d94af1e678f5684de895e668aa89146da",
+  "initialTables": 58,
+  "tests": [
+    {
+      "copy": "opsbridge.sql.gz",
+      "result": "Checksum mismatch: opsbridge.sql.gz",
+      "restoreStarted": false
+    },
+    {
+      "copy": "gateway.conf",
+      "result": "Checksum mismatch: gateway.conf",
+      "restoreStarted": false
+    }
+  ],
+  "unchangedSource": true,
+  "scope": "交付包 recovery.checked，备份校验。未写入在线库，原库对账另见切回记录。"
+}

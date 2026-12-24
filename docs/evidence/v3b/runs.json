@@ -1,0 +1,16 @@
+{
+  "sha256": "0f2d9669fbd607ac5808138659b0cd5ceead0946b3481d598a832852626f2c83",
+  "exitCodes": {
+    "alarm_pair_smoke": 0,
+    "supply_smoke": 0,
+    "coordination_smoke": 0,
+    "organization_smoke": 0,
+    "asset_life_smoke": 0,
+    "implementation_smoke": 0,
+    "report_export_smoke": 0,
+    "knowledge_eval": 0,
+    "check-revoke": 1,
+    "timeout_review": 0,
+    "opening_timeout": 0
+  }
+}

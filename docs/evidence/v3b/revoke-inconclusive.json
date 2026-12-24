@@ -1,0 +1,15 @@
+{
+  "beforeEngine": "本地 Qwen · 报表摘要",
+  "baselineCostVisible": true,
+  "started": "2026-12-24T12:22:50.745270+00:00",
+  "revoked": "2026-12-24T12:22:56.930601+00:00",
+  "finished": "2026-12-24T12:22:56.890652+00:00",
+  "status": 200,
+  "fields": [
+    "engine",
+    "sources",
+    "answer"
+  ],
+  "leaks": true,
+  "interpretation": "响应先于权限变更请求返回，测试时序条件不成立，无法判定撤权后行为。leaks 是脚本按有回答字段设置的标记。"
+}

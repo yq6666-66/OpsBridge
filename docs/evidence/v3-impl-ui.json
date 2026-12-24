@@ -1,0 +1,13 @@
+{
+  "build": "build1",
+  "artifactSha256": "156ad6ba2cb322d498bd7e0dacda0ddbdb3de47886ca964e0d38be099a44c0f7",
+  "at": "2026-12-24T11:48:01.266654+00:00",
+  "ok": true,
+  "widths": [
+    1366,
+    360
+  ],
+  "scope": "Chromium 界面自动操作与文本报告核对",
+  "batch": "IM-bebb15c6…",
+  "voucher": "IN-bebb15c6…"
+}

@@ -1,0 +1,142 @@
+{
+  "jarSha256": "0f2d9669fbd607ac5808138659b0cd5ceead0946b3481d598a832852626f2c83",
+  "started": "2026-12-24T12:21:34.673032+00:00",
+  "method": "HTTP MySQL, fresh demo, isolated port 18135",
+  "T17-03": {
+    "action": "direct /transfers WH01 to WH03 SP-001 A01 B01 qty 1",
+    "response": 403,
+    "before": [
+      {
+        "warehouses": [
+          "WH01"
+        ],
+        "bins": [
+          [
+            "SP-001",
+            3
+          ],
+          [
+            "SP-002",
+            1
+          ],
+          [
+            "SP-003",
+            12
+          ],
+          [
+            "SP-004",
+            4
+          ]
+        ],
+        "movements": 4,
+        "digest": "f3be53900696dba3b0a014710379b30413b40af64aa9f19206624645169f2c40"
+      },
+      {
+        "warehouses": [
+          "WH03"
+        ],
+        "bins": [],
+        "movements": 0,
+        "digest": "a683096011db3975a1e401e33b0047d1f2677a11efe85ef12806f016ae039795"
+      }
+    ],
+    "after": [
+      {
+        "warehouses": [
+          "WH01"
+        ],
+        "bins": [
+          [
+            "SP-001",
+            3
+          ],
+          [
+            "SP-002",
+            1
+          ],
+          [
+            "SP-003",
+            12
+          ],
+          [
+            "SP-004",
+            4
+          ]
+        ],
+        "movements": 4,
+        "digest": "f3be53900696dba3b0a014710379b30413b40af64aa9f19206624645169f2c40"
+      },
+      {
+        "warehouses": [
+          "WH03"
+        ],
+        "bins": [],
+        "movements": 0,
+        "digest": "a683096011db3975a1e401e33b0047d1f2677a11efe85ef12806f016ae039795"
+      }
+    ],
+    "comparison": "For each warehouse SHA256(json.dumps([balances, movements],sort_keys=True).encode()) from GET /materials before and after POST /transfers"
+  },
+  "T01-04": {
+    "main": "READY",
+    "east": "INVALID",
+    "eastErrors": [
+      {
+        "sheetName": "期初库存",
+        "rowNo": 2,
+        "columnName": "仓库编码",
+        "rawValue": "WH03",
+        "reason": "仓库编码无效",
+        "suggestion": "WH01"
+      }
+    ],
+    "noMovement": true,
+    "counts": [
+      4,
+      0
+    ],
+    "scope": "Same single row, only warehouse varied. WH03 rejected by validation."
+  },
+  "T17-02": {
+    "area": "MAIN/WH01",
+    "targets": [
+      "/imports/IM-1923d27708584e6f860cca96b86f162b",
+      "/imports/IM-1923d27708584e6f860cca96b86f162b/export",
+      "/imports/IM-2c69293603ba419f89a105c9a986126f",
+      "/imports/IM-2c69293603ba419f89a105c9a986126f/errors"
+    ],
+    "before": [
+      200,
+      200,
+      200,
+      200
+    ],
+    "staleSession": [
+      401,
+      401,
+      401,
+      401
+    ],
+    "relogin": [
+      403,
+      403,
+      403,
+      403
+    ],
+    "grantEastRejected": 409,
+    "limit": "仅默认园区可授临时权限，未取得东园历史批次"
+  },
+  "finished": "2026-12-24T12:21:37.832494+00:00",
+  "T07-05": {
+    "grantedChecked": "2026-12-24T12:22:00.380450+00:00",
+    "minutes": 1,
+    "batch": "IM-3eccf6943f144db8b647a6874d599498",
+    "errorBatch": "IM-2c69293603ba419f89a105c9a986126f",
+    "checkedAt": "2026-12-24T12:23:07.732955+00:00",
+    "status": "READY",
+    "afterCommitStatus": 403,
+    "afterDownloadStatus": 403,
+    "unchanged": true,
+    "scope": "HTTP same session after 1 minute temporary grant, READY batch commit and INVALID batch report. Store and eaststore balances and movements unchanged."
+  }
+}

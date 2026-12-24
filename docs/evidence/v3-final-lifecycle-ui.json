@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "source": "/devices/PM-2d4ae305",
+  "browser": "Chromium",
+  "links": [
+    {
+      "no": "PM-28293e41-ab1",
+      "status": "已验收",
+      "link": "/orders/11"
+    },
+    {
+      "no": "WO-20261224-03819F3B",
+      "status": "已验收",
+      "link": "/orders/12"
+    }
+  ]
+}

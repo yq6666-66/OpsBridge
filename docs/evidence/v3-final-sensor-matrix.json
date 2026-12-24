@@ -1,0 +1,136 @@
+{
+  "ok": true,
+  "roles": [
+    "chief",
+    "patrol"
+  ],
+  "startMs": 1798113379918,
+  "results": [
+    {
+      "case": "T19-01",
+      "point": "T19-E8334C-1",
+      "device": "P-01",
+      "metric": "流量",
+      "unit": "m³/h",
+      "series": [
+        55.0,
+        38,
+        38,
+        38,
+        38,
+        55.0,
+        55.0,
+        55.0
+      ],
+      "alarmId": 3,
+      "openedAt": 1798113559918,
+      "restoredAt": 1798113799918,
+      "state": "断报"
+    },
+    {
+      "case": "T19-02",
+      "point": "T19-E8334C-2",
+      "device": "T-02",
+      "metric": "水温",
+      "unit": "℃",
+      "series": [
+        24.0,
+        27,
+        27,
+        27,
+        27,
+        24.0,
+        24.0,
+        24.0
+      ],
+      "alarmId": 6,
+      "openedAt": 1798113559918,
+      "restoredAt": 1798113799918,
+      "state": "断报"
+    },
+    {
+      "case": "T19-03",
+      "point": "T19-E8334C-3",
+      "device": "A-03",
+      "metric": "溶解氧",
+      "unit": "mg/L",
+      "series": [
+        9.0,
+        4,
+        4,
+        4,
+        4,
+        9.0,
+        9.0,
+        9.0
+      ],
+      "alarmId": 8,
+      "openedAt": 1798113559918,
+      "restoredAt": 1798113799918,
+      "state": "断报"
+    },
+    {
+      "case": "T19-04",
+      "point": "T19-E8334C-4",
+      "device": "F-04",
+      "metric": "压差",
+      "unit": "kPa",
+      "series": [
+        20.0,
+        45,
+        45,
+        45,
+        45,
+        20.0,
+        20.0,
+        20.0
+      ],
+      "alarmId": 10,
+      "openedAt": 1798113559918,
+      "restoredAt": 1798113799918,
+      "state": "断报"
+    },
+    {
+      "case": "T19-05",
+      "point": "T19-E8334C-5",
+      "device": "L-05",
+      "metric": "水位",
+      "unit": "cm",
+      "series": [
+        130.0,
+        90,
+        90,
+        90,
+        90,
+        130.0,
+        130.0,
+        130.0
+      ],
+      "alarmId": 11,
+      "openedAt": 1798113559918,
+      "restoredAt": 1798113799918,
+      "state": "断报"
+    },
+    {
+      "case": "T19-06",
+      "point": "T19-E8334C-6",
+      "device": "E-06",
+      "metric": "电流",
+      "unit": "A",
+      "series": [
+        7.5,
+        18,
+        18,
+        18,
+        18,
+        7.5,
+        7.5,
+        7.5
+      ],
+      "alarmId": 12,
+      "openedAt": 1798113559918,
+      "restoredAt": 1798113799918,
+      "state": "断报"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "build": "v3rc",
+  "artifactSha256": "631f9d832335e0b9a756cc2e5d7f8be7daaa13d3734f3c81822ecd0f7ee46ca4",
+  "port": 18141,
+  "completedAt": "2026-12-24T12:08:23+00:00",
+  "source": "scripts/usability_checks.py",
+  "errorReport": {
+    "width": 578,
+    "content": 640,
+    "scrolled": 62,
+    "pageOverflow": 0
+  },
+  "unlocated": true,
+  "touch": [
+    {
+      "control": "关闭",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "control": "INPUT",
+      "width": 290,
+      "height": 44
+    },
+    {
+      "control": "扫码核验",
+      "width": 290,
+      "height": 44
+    },
+    {
+      "control": "正常异常并报修",
+      "width": 290,
+      "height": 44
+    },
+    {
+      "control": "TEXTAREA",
+      "width": 290,
+      "height": 81
+    },
+    {
+      "control": "取消",
+      "width": 142,
+      "height": 48
+    },
+    {
+      "control": "巡检反馈",
+      "width": 140,
+      "height": 48
+    }
+  ],
+  "maskedDetail": true,
+  "colors": {
+    "body": "rgb(20, 38, 61)",
+    "background": "rgb(243, 246, 250)",
+    "action": "rgb(255, 255, 255)",
+    "button": "rgb(22, 91, 204)"
+  },
+  "contrast": {
+    "body": 14.1,
+    "primary": 6.17,
+    "focusAgainstWhite": 4.04
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "T01-05": {
+    "applicant": "chief",
+    "reviewer": "chief",
+    "priority": "紧急",
+    "round": 1,
+    "status": "待审核",
+    "http": 403,
+    "unchanged": true,
+    "leadInboxCount": 0
+  },
+  "T20-04": {
+    "actor": "chief",
+    "area": "设备间",
+    "query": "本月设备间设备故障率",
+    "report": {
+      "devices": 4,
+      "failed": 1,
+      "faultRate": 25.0,
+      "from": "2026-12-01",
+      "to": "2026-12-24"
+    },
+    "answer": "MAIN · 设备间 · 2026-12-01 至 2026-12-24 · 新增 2 单，验收 0 单，设备故障率 25.00%，平均维修时长 无样本，已核定维修费 0 元。",
+    "engine": "授权报表"
+  }
+}

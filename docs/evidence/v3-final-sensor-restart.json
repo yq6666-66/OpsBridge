@@ -1,0 +1,173 @@
+{
+  "start": 1798114048257,
+  "point": "T-01",
+  "before": {
+    "code": "T-01",
+    "deviceCode": "T-02",
+    "deviceName": "恒温机组",
+    "deviceStatus": "检修",
+    "area": "A区",
+    "site": "MAIN",
+    "metric": "水温",
+    "unit": "℃",
+    "latest": 26.4,
+    "x": 38,
+    "y": 28,
+    "sampledAt": 1798114108257,
+    "consecutive": 2,
+    "activeId": null,
+    "lastRule": 1,
+    "low": 22.0,
+    "high": 26.0,
+    "revision": 1,
+    "cycles": 3,
+    "starts": 0,
+    "state": "越限观察"
+  },
+  "afterRestart": {
+    "code": "T-01",
+    "deviceCode": "T-02",
+    "deviceName": "恒温机组",
+    "deviceStatus": "检修",
+    "area": "A区",
+    "site": "MAIN",
+    "metric": "水温",
+    "unit": "℃",
+    "latest": 26.4,
+    "x": 38,
+    "y": 28,
+    "sampledAt": 1798114108257,
+    "consecutive": 2,
+    "activeId": null,
+    "lastRule": 1,
+    "low": 22.0,
+    "high": 26.0,
+    "revision": 1,
+    "cycles": 3,
+    "starts": 0,
+    "state": "断报"
+  },
+  "repeated": "重复",
+  "afterReplay": 2,
+  "alarm": {
+    "id": 13,
+    "code": "T-01",
+    "revision": 1,
+    "direction": 1,
+    "openedAt": 1798114168257,
+    "lastAt": 1798114168257,
+    "peak": 26.5,
+    "restoredAt": null,
+    "acknowledgedBy": null,
+    "ackAt": null,
+    "checkedBy": null,
+    "conclusion": null,
+    "orderNo": null
+  },
+  "late": "仅历史",
+  "afterLate": {
+    "code": "T-01",
+    "deviceCode": "T-02",
+    "deviceName": "恒温机组",
+    "deviceStatus": "检修",
+    "area": "A区",
+    "site": "MAIN",
+    "metric": "水温",
+    "unit": "℃",
+    "latest": 26.5,
+    "x": 38,
+    "y": 28,
+    "sampledAt": 1798114168257,
+    "consecutive": 0,
+    "activeId": 13,
+    "lastRule": 1,
+    "low": 22.0,
+    "high": 26.0,
+    "revision": 1,
+    "cycles": 3,
+    "starts": 0,
+    "state": "告警"
+  },
+  "history": [
+    {
+      "messageId": "restart-2",
+      "sampledAt": 1798114168257,
+      "receivedAt": 1798114251804,
+      "amount": 26.5,
+      "applied": true,
+      "revision": 1,
+      "consecutive": 0,
+      "alarmId": 13
+    },
+    {
+      "messageId": "restart-1",
+      "sampledAt": 1798114108257,
+      "receivedAt": 1798114183366,
+      "amount": 26.4,
+      "applied": true,
+      "revision": 1,
+      "consecutive": 2,
+      "alarmId": null
+    },
+    {
+      "messageId": "restart-late",
+      "sampledAt": 1798114078257,
+      "receivedAt": 1798114251981,
+      "amount": 25.2,
+      "applied": false,
+      "revision": 1,
+      "consecutive": 0,
+      "alarmId": null
+    },
+    {
+      "messageId": "restart-0",
+      "sampledAt": 1798114048257,
+      "receivedAt": 1798114183303,
+      "amount": 26.2,
+      "applied": true,
+      "revision": 1,
+      "consecutive": 1,
+      "alarmId": null
+    }
+  ],
+  "level": {
+    "series": [
+      {
+        "value": 100,
+        "activeId": null,
+        "count": 0
+      },
+      {
+        "value": 99,
+        "activeId": null,
+        "count": 1
+      },
+      {
+        "value": 98,
+        "activeId": null,
+        "count": 2
+      },
+      {
+        "value": 97,
+        "activeId": 14,
+        "count": 0
+      }
+    ],
+    "alarm": {
+      "id": 14,
+      "code": "L-01",
+      "revision": 1,
+      "direction": -1,
+      "openedAt": 1798114251261,
+      "lastAt": 1798114251261,
+      "peak": 97.0,
+      "restoredAt": null,
+      "acknowledgedBy": null,
+      "ackAt": null,
+      "checkedBy": null,
+      "conclusion": null,
+      "orderNo": null
+    }
+  },
+  "ok": true
+}

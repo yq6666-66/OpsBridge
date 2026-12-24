@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "counts": {
+    "tasks": 3,
+    "orders": 7,
+    "events": 7,
+    "stock": 4,
+    "ledger": 6
+  },
+  "rollback": true,
+  "order": "WO-20261224-CE9D3D35",
+  "voucher": "RK-469C441624B14C718F81B0C13A787800",
+  "receipts": {
+    "STOCK-6": "ACK-227be7c4-11da-4e1a-939c-cf15843b76b1",
+    "MSG-10": "ACK-1eed93f1-0885-4423-a8d5-ef914a48114d"
+  }
+}

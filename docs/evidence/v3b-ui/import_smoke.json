@@ -1,0 +1,43 @@
+{
+  "build": "v3b",
+  "artifactSha256": "0f2d9669fbd607ac5808138659b0cd5ceead0946b3481d598a832852626f2c83",
+  "port": 18148,
+  "completedAt": "2026-12-24T12:20:09+00:00",
+  "source": "scripts/import_smoke.py",
+  "ok": true,
+  "batches": [
+    {
+      "type": "DEVICE",
+      "committed": 1,
+      "rejected": 1,
+      "retryUnchanged": true,
+      "export": true,
+      "errorWorkbook": true,
+      "denied": true
+    },
+    {
+      "type": "PART",
+      "committed": 1,
+      "rejected": 1,
+      "retryUnchanged": true,
+      "export": true,
+      "errorWorkbook": true,
+      "denied": true
+    },
+    {
+      "type": "OPENING",
+      "committed": 1,
+      "rejected": 1,
+      "retryUnchanged": true,
+      "export": true,
+      "errorWorkbook": true,
+      "denied": true
+    }
+  ],
+  "stock": {
+    "A01": 3,
+    "B01": 3
+  },
+  "ledgerEntries": 2,
+  "changedPayloadRejected": true
+}

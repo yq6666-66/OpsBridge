@@ -1,0 +1,73 @@
+{
+  "at": "2026-12-24T12:21:43.897847+00:00",
+  "ok": true,
+  "schema": "14",
+  "batch": {
+    "batchId": "IM-213b4826b4ee423396c80c4ba47987b0",
+    "templateType": "PART",
+    "rowCount": 1,
+    "errorCount": 0,
+    "status": "COMMITTED",
+    "voucher": "IN-213b4826b4ee423396c80c4ba47987b0",
+    "createdAt": "2026-12-24T12:21:41.105Z"
+  },
+  "issue": 1,
+  "history": [
+    "待处理",
+    "待复测",
+    "待处理",
+    "待复测",
+    "已关闭"
+  ],
+  "scope": "隔离库 HTTP 技术验证，未代替验收",
+  "checks": [
+    {
+      "name": "我的迁移批次",
+      "detail": "预检未通过 0 批，待确认 0 批",
+      "page": "imports",
+      "ok": true
+    },
+    {
+      "name": "初始岗位",
+      "detail": "五类岗位均有可登录账号",
+      "page": "users",
+      "ok": true
+    },
+    {
+      "name": "启用设备",
+      "detail": "当前范围 8 台",
+      "page": "devices",
+      "ok": true
+    },
+    {
+      "name": "故障字典",
+      "detail": "已启用 5 项",
+      "page": "dict",
+      "ok": true
+    },
+    {
+      "name": "WH01 库存对账",
+      "detail": "账簿 4 项，库位、账簿与流水不符 0 项",
+      "page": "stock",
+      "ok": true
+    },
+    {
+      "name": "WH01 调拨",
+      "detail": "涉及本仓的待收 0 件，差异冻结 0 件",
+      "page": "",
+      "ok": true
+    },
+    {
+      "name": "集成回执",
+      "detail": "待人工补发 0 条",
+      "page": "integration",
+      "ok": true
+    },
+    {
+      "name": "交接问题",
+      "detail": "本园区未关闭 0 项",
+      "page": "",
+      "ok": true
+    }
+  ]
+}

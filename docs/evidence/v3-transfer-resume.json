@@ -1,0 +1,32 @@
+{
+  "build": "preview3",
+  "artifactSha256": "90082cf18fcc108cd15dfb0f3ae14faf751bc188083cd45e3b77fa0dcd03fcbf",
+  "at": "2026-12-24T11:55:50.371933+00:00",
+  "scope": "Chromium 浏览器模拟分岗，非现场人员或真机验收",
+  "part": "SP-003",
+  "steps": [
+    "超收 1 件被拦截",
+    "少收未填原因被拦截",
+    "360 像素宽度完成短收",
+    "东园可用 2 件，冻结 1 件，办理记录 4 条，无金额展示",
+    "东园补收最后 1 件"
+  ],
+  "mobileOverflowPx": {
+    "difference": 0,
+    "received": 0
+  },
+  "observations": [],
+  "resumed": true,
+  "id": 1,
+  "actions": [
+    "申请",
+    "批准",
+    "发货",
+    "签收",
+    "补收"
+  ],
+  "source": 9,
+  "target": 3,
+  "status": "已签收",
+  "ok": true
+}

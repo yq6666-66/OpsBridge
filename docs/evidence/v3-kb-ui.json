@@ -1,0 +1,12 @@
+{
+  "build": "preview3",
+  "artifactSha256": "90082cf18fcc108cd15dfb0f3ae14faf751bc188083cd45e3b77fa0dcd03fcbf",
+  "at": "2026-12-24T11:53:23.658829+00:00",
+  "ok": true,
+  "scope": "Chromium 自动操作，UTF-8 手册发布、授权原文与停用后清理",
+  "widths": [
+    1366,
+    360
+  ],
+  "manual": "BOOK-60A49611"
+}

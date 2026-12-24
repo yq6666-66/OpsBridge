@@ -1,0 +1,134 @@
+{
+  "scope": "隔离库 Chromium，拦截真实提交响应并按原标识重试",
+  "batch": "IM-12ddeebbe6884e5a8df7cc004d91a2d6",
+  "errorRows": [
+    3,
+    6
+  ],
+  "invalidLedger": 0,
+  "oldStatus": "SUPERSEDED",
+  "elapsed": 22.48,
+  "requestSha256": "166bb580b57bef2d49e9f63f013eff4831a7fa9c7ab78ff16c5cdcd388bd89dd",
+  "payload": {
+    "version": 1
+  },
+  "browserPosts": 1,
+  "replay": 1,
+  "identical": true,
+  "voucher": "IN-12ddeebbe6884e5a8df7cc004d91a2d6",
+  "ledger": [
+    {
+      "warehouse": "WH01",
+      "voucher": "IN-12ddeebbe6884e5a8df7cc004d91a2d6",
+      "partCode": "T07-9D8FBA6",
+      "bin": "A01",
+      "delta": 3,
+      "price": 10.0,
+      "kind": "OPENING",
+      "actor": "admin",
+      "createdAt": "2026-12-24T12:25:19Z"
+    },
+    {
+      "warehouse": "WH01",
+      "voucher": "IN-12ddeebbe6884e5a8df7cc004d91a2d6",
+      "partCode": "T07-9D8FBA5",
+      "bin": "A01",
+      "delta": 3,
+      "price": 10.0,
+      "kind": "OPENING",
+      "actor": "admin",
+      "createdAt": "2026-12-24T12:25:19Z"
+    },
+    {
+      "warehouse": "WH01",
+      "voucher": "IN-12ddeebbe6884e5a8df7cc004d91a2d6",
+      "partCode": "T07-9D8FBA4",
+      "bin": "A01",
+      "delta": 3,
+      "price": 10.0,
+      "kind": "OPENING",
+      "actor": "admin",
+      "createdAt": "2026-12-24T12:25:19Z"
+    },
+    {
+      "warehouse": "WH01",
+      "voucher": "IN-12ddeebbe6884e5a8df7cc004d91a2d6",
+      "partCode": "T07-9D8FBA3",
+      "bin": "A01",
+      "delta": 3,
+      "price": 10.0,
+      "kind": "OPENING",
+      "actor": "admin",
+      "createdAt": "2026-12-24T12:25:19Z"
+    },
+    {
+      "warehouse": "WH01",
+      "voucher": "IN-12ddeebbe6884e5a8df7cc004d91a2d6",
+      "partCode": "T07-9D8FBA2",
+      "bin": "A01",
+      "delta": 3,
+      "price": 10.0,
+      "kind": "OPENING",
+      "actor": "admin",
+      "createdAt": "2026-12-24T12:25:19Z"
+    },
+    {
+      "warehouse": "WH01",
+      "voucher": "IN-12ddeebbe6884e5a8df7cc004d91a2d6",
+      "partCode": "T07-9D8FBA1",
+      "bin": "A01",
+      "delta": 3,
+      "price": 10.0,
+      "kind": "OPENING",
+      "actor": "admin",
+      "createdAt": "2026-12-24T12:25:19Z"
+    }
+  ],
+  "bins": [
+    {
+      "warehouse": "WH01",
+      "partCode": "T07-9D8FBA1",
+      "bin": "A01",
+      "qty": 3,
+      "threshold": 2
+    },
+    {
+      "warehouse": "WH01",
+      "partCode": "T07-9D8FBA2",
+      "bin": "A01",
+      "qty": 3,
+      "threshold": 2
+    },
+    {
+      "warehouse": "WH01",
+      "partCode": "T07-9D8FBA3",
+      "bin": "A01",
+      "qty": 3,
+      "threshold": 2
+    },
+    {
+      "warehouse": "WH01",
+      "partCode": "T07-9D8FBA4",
+      "bin": "A01",
+      "qty": 3,
+      "threshold": 2
+    },
+    {
+      "warehouse": "WH01",
+      "partCode": "T07-9D8FBA5",
+      "bin": "A01",
+      "qty": 3,
+      "threshold": 2
+    },
+    {
+      "warehouse": "WH01",
+      "partCode": "T07-9D8FBA6",
+      "bin": "A01",
+      "qty": 3,
+      "threshold": 2
+    }
+  ],
+  "total": 18,
+  "amount": 180,
+  "exportRows": 6
+}

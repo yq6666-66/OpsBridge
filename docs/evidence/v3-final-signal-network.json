@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "case": "T19-07",
+  "method": "Playwright Chromium, simulated abort of metrics requests",
+  "initial": "连接失败，请检查后端是否已启动。 · 暂无可验证的数据",
+  "successfulTime": "北京时间 · 更新于 2026-12-24 20:09:19 · 仅统计故障工单",
+  "refresh": "连接失败，请检查后端是否已启动。 · 上次数据已过期",
+  "keptLastTime": true,
+  "recoveredTime": "北京时间 · 更新于 2026-12-24 20:09:19 · 仅统计故障工单"
+}

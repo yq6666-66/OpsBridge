@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "primaryReminderAccount": "chief",
+  "primaryReminder": {
+    "id": 23,
+    "title": "保养审核 · PM-28293e41-ab1",
+    "orderId": 11,
+    "seen": false,
+    "done": true,
+    "createdAt": "2026-12-24T12:14:31Z"
+  },
+  "onlyOrder": {
+    "id": 13,
+    "no": "PM-6b563890-8fc",
+    "status": "已验收",
+    "deviceCode": "PM-EAST-be1789",
+    "orderType": "MAINT"
+  },
+  "area": "EAST/B区",
+  "measurementsAfterAcceptance": {
+    "devices": 1,
+    "failed": 0,
+    "created": 0,
+    "faultRate": 0.0
+  }
+}

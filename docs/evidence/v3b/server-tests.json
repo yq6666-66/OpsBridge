@@ -1,0 +1,459 @@
+{
+  "build": "f1fb129",
+  "sha256": "0f2d9669fbd607ac5808138659b0cd5ceead0946b3481d598a832852626f2c83",
+  "count": 84,
+  "suites": {
+    "cn.opsbridge.ApprovalAcceptanceTest": [
+      {
+        "name": "t18_01_belowThreshold",
+        "seconds": "0.665",
+        "result": "pass"
+      },
+      {
+        "name": "t18_06_reporterCannotReviewAfterRoleChange",
+        "seconds": "0.012",
+        "result": "pass"
+      },
+      {
+        "name": "t18_03_reviewerIdentitySurvivesRoleChange",
+        "seconds": "0.008",
+        "result": "pass"
+      },
+      {
+        "name": "t18_04_twoReasonsOneReview",
+        "seconds": "0.009",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.AssetLifeTest": [
+      {
+        "name": "businessDatesRoundTripAsCalendarDays",
+        "seconds": "0.02",
+        "result": "pass"
+      },
+      {
+        "name": "originSurvivesMovesAndPendingOrdersBlockRelocation",
+        "seconds": "0.015",
+        "result": "pass"
+      },
+      {
+        "name": "monthlyRoundingDoesNotDriftBelowResidual",
+        "seconds": "0.005",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.CoordinationAcceptanceTest": [
+      {
+        "name": "assistantsCanOnlySeeTheOrderWhileAssignedAndCannotAcceptTheirOwnRepair",
+        "seconds": "0.167",
+        "result": "pass"
+      },
+      {
+        "name": "oldAndResubmittedOrdersRetainTheSubmittedVersion",
+        "seconds": "0.025",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.EnterpriseIntegrationTest": [
+      {
+        "name": "importExpiresAtDatabaseTime",
+        "seconds": "0.004",
+        "result": "pass"
+      },
+      {
+        "name": "revokingScopeDuringDraftDropsAllSources",
+        "seconds": "0.012",
+        "result": "pass"
+      },
+      {
+        "name": "retryDeduplicatesAndSkipsStaleNotifications",
+        "seconds": "0.008",
+        "result": "pass"
+      },
+      {
+        "name": "repairDeadlineIsNotResetOnReturn",
+        "seconds": "0.009",
+        "result": "pass"
+      },
+      {
+        "name": "referencesDoNotLoseDateAndPrivateNotesStayMasked",
+        "seconds": "0.015",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.ImplementationAccessTest": [
+      {
+        "name": "temporaryImporterSeesOnlyOwnBatchesAndLosesAccessAtExpiry",
+        "seconds": "0.012",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.imports.ImportIntegrationTest": [
+      {
+        "name": "multiBinOpeningIsValuedBeforeFirstWarehouseRead",
+        "seconds": "0.977",
+        "result": "pass"
+      },
+      {
+        "name": "revalidationPreventsStaleOpeningAndKeepsStockUnchanged",
+        "seconds": "0.096",
+        "result": "pass"
+      },
+      {
+        "name": "invalidWarehouseAndPermissionLossPreventPostingAndDownload",
+        "seconds": "0.102",
+        "result": "pass"
+      },
+      {
+        "name": "formulaAndWrongFileTypeAreRejectedButReportTextIsLiteral",
+        "seconds": "0.111",
+        "result": "pass"
+      },
+      {
+        "name": "sixRowOpeningReportAndRetryMatchWarehouseLedger",
+        "seconds": "0.181",
+        "result": "pass"
+      },
+      {
+        "name": "duplicateCodesBlockBothMasterDataImports",
+        "seconds": "0.117",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.ManualLibraryTest": [
+      {
+        "name": "withdrawalDuringRankingDiscardsEvenAnOtherwiseAuthorizedAnswer",
+        "seconds": "0.023",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.MaterialAcceptanceTest": [
+      {
+        "name": "t15_05_selfReviewDoesNotUnfreezeSecondary",
+        "seconds": "0.015",
+        "result": "pass"
+      },
+      {
+        "name": "t14_05_receiveAndFinishInBothOrders",
+        "seconds": "0.081",
+        "result": "pass"
+      },
+      {
+        "name": "t14_01_02_03_04_purchaseReturnAndForecast",
+        "seconds": "0.039",
+        "result": "pass"
+      },
+      {
+        "name": "t15_04_frozenAndOtherApprovedIssues",
+        "seconds": "0.013",
+        "result": "pass"
+      },
+      {
+        "name": "t21_03_05_issueAckReplayAndStaleApproval",
+        "seconds": "0.009",
+        "result": "pass"
+      },
+      {
+        "name": "t15_03_opposingTransfersBalancePerVoucher",
+        "seconds": "0.031",
+        "result": "pass"
+      },
+      {
+        "name": "t17_01_05_foreignMessageAndKnowledgeStayHidden",
+        "seconds": "0.015",
+        "result": "pass"
+      },
+      {
+        "name": "t17_04_sameLookupDropsPriceAndDetails",
+        "seconds": "0.027",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.MonitorBoundaryTest": [
+      {
+        "name": "jointReportMayOnlyUseOwnTaskSameAreaAndSameDevice",
+        "seconds": "0.021",
+        "result": "pass"
+      },
+      {
+        "name": "t04_06_linkExistingInspectionWithoutDuplicate",
+        "seconds": "0.012",
+        "result": "pass"
+      },
+      {
+        "name": "t04_05_inspectionWithoutFaultKeepsEvidence",
+        "seconds": "0.007",
+        "result": "pass"
+      },
+      {
+        "name": "t13_02_exactlyOnTimeIsNotOverdue",
+        "seconds": "0.016",
+        "result": "pass"
+      },
+      {
+        "name": "t04_03_simultaneousReportsShareOrderAndApproval",
+        "seconds": "0.014",
+        "result": "pass"
+      },
+      {
+        "name": "t22_05_patrolOldPointAndActionsAreForbiddenAfterRevocation",
+        "seconds": "0.014",
+        "result": "pass"
+      },
+      {
+        "name": "t17_06_revokedChiefKeepsMainOnly",
+        "seconds": "0.01",
+        "result": "pass"
+      },
+      {
+        "name": "attachingAnExistingAlertOrderCannotReplaceItsOriginalTask",
+        "seconds": "0.01",
+        "result": "pass"
+      },
+      {
+        "name": "t04_04_conflictingSourcesCannotMerge",
+        "seconds": "0.015",
+        "result": "pass"
+      },
+      {
+        "name": "t22_03_siteSwitchReloadsOnlyCurrentScope",
+        "seconds": "0.013",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.MonitorIntegrationTest": [
+      {
+        "name": "sixDevicesAndScope",
+        "seconds": "0.021",
+        "result": "pass"
+      },
+      {
+        "name": "decidingAnAlarmDoesNotRecoverItOrDuplicateAnOrder",
+        "seconds": "0.006",
+        "result": "pass"
+      },
+      {
+        "name": "backlogAfterOutageCannotAdvance",
+        "seconds": "0.004",
+        "result": "pass"
+      },
+      {
+        "name": "newRuleResetsPendingBreach",
+        "seconds": "0.005",
+        "result": "pass"
+      },
+      {
+        "name": "frozenRuleAppliesUntilRecovery",
+        "seconds": "0.004",
+        "result": "pass"
+      },
+      {
+        "name": "emptyAndSummaryScopes",
+        "seconds": "0.004",
+        "result": "pass"
+      },
+      {
+        "name": "callbackValidatesTopicBodyAndDuplicate",
+        "seconds": "0.068",
+        "result": "pass"
+      },
+      {
+        "name": "invalidUnitCannotAdvanceRule",
+        "seconds": "0.003",
+        "result": "pass"
+      },
+      {
+        "name": "countsOnceAndIgnoresLateValues",
+        "seconds": "0.006",
+        "result": "pass"
+      },
+      {
+        "name": "monthlyExampleChecksApprovedFaultDenominatorAndDurations",
+        "seconds": "0.005",
+        "result": "pass"
+      },
+      {
+        "name": "metricsRespectLocalMidnightAndRework",
+        "seconds": "0.005",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.OperationsExportTest": [
+      {
+        "name": "movingDoesNotRewriteOldFailuresOrTheirDenominator",
+        "seconds": "0.306",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.OrganizationAcceptanceTest": [
+      {
+        "name": "handoverRequiresAnAuthorizedPeerAndPreservesTheOriginalOrder",
+        "seconds": "0.007",
+        "result": "pass"
+      },
+      {
+        "name": "patrolHandoverReassignsOnlyTheChosenTask",
+        "seconds": "0.006",
+        "result": "pass"
+      },
+      {
+        "name": "onlyAdminMayManageBusinessPostsAndNoAdminPostCanBeCreated",
+        "seconds": "0.003",
+        "result": "pass"
+      },
+      {
+        "name": "oldVersionAndUnfinishedWorkPreventReassignment",
+        "seconds": "0.005",
+        "result": "pass"
+      },
+      {
+        "name": "scopedPostChangesRoleRevokesImportsAndArchivesOldLinks",
+        "seconds": "0.005",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.SensorAcceptanceTest": [
+      {
+        "name": "t08_04_summaryDoesNotExposeOrdersOrCosts",
+        "seconds": "0.006",
+        "result": "pass"
+      },
+      {
+        "name": "t03_02_confirmationAndRecoveryDoNotCloseRepair",
+        "seconds": "0.005",
+        "result": "pass"
+      },
+      {
+        "name": "t13_01_threeMinuteResponseAndTwentySevenMinuteRepairSla",
+        "seconds": "0.005",
+        "result": "pass"
+      },
+      {
+        "name": "t08_02_noDenominatorVersusNoFailures",
+        "seconds": "0.004",
+        "result": "pass"
+      },
+      {
+        "name": "t13_03_responseReminderEscalationAndStop",
+        "seconds": "0.006",
+        "result": "pass"
+      },
+      {
+        "name": "t13_05_resubmissionAndBothOpinions",
+        "seconds": "0.005",
+        "result": "pass"
+      },
+      {
+        "name": "t03_04_waterLevelEndpointAndThreeLows",
+        "seconds": "0.002",
+        "result": "pass"
+      },
+      {
+        "name": "t13_04_returnAtThirtyTwoMinutesResumesOriginalClock",
+        "seconds": "0.004",
+        "result": "pass"
+      },
+      {
+        "name": "t03_05_invalidTopicAndUnitDuringBreach",
+        "seconds": "0.006",
+        "result": "pass"
+      },
+      {
+        "name": "t03_03_lateNormalDoesNotFillOutage",
+        "seconds": "0.005",
+        "result": "pass"
+      },
+      {
+        "name": "t08_03_midnightAndFortyMinuteRework",
+        "seconds": "0.003",
+        "result": "pass"
+      },
+      {
+        "name": "t03_01_restartTwoJvmProcesses(Path)",
+        "seconds": "3.585",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.StockBoundaryTest": [
+      {
+        "name": "t14_07_completionLocksOrderBeforeReturn",
+        "seconds": "0.032",
+        "result": "pass"
+      },
+      {
+        "name": "t15_02_failureOnDestinationJournalRollsBackBothSides",
+        "seconds": "0.042",
+        "result": "pass"
+      },
+      {
+        "name": "t01_06_sameEmployeeCannotApproveLaborAfterRoleChange",
+        "seconds": "0.008",
+        "result": "pass"
+      },
+      {
+        "name": "t23_03_mismatchedLegacyRowsAbortAndDoNotLeavePartialBackfill",
+        "seconds": "0.008",
+        "result": "pass"
+      },
+      {
+        "name": "t14_07_returnLocksOrderBeforeCompletion",
+        "seconds": "0.031",
+        "result": "pass"
+      },
+      {
+        "name": "t17_03_sourceWarehouseAccessAloneIsInsufficient",
+        "seconds": "0.005",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.StockIntegrationTest": [
+      {
+        "name": "migrationChecksQuantityPriceAndRepeatability",
+        "seconds": "0.008",
+        "result": "pass"
+      },
+      {
+        "name": "changedPurchasePriceDoesNotAffectReturn",
+        "seconds": "0.01",
+        "result": "pass"
+      },
+      {
+        "name": "missingPriceBlocksMigration",
+        "seconds": "0.003",
+        "result": "pass"
+      },
+      {
+        "name": "weightedAverageAndLabor",
+        "seconds": "0.025",
+        "result": "pass"
+      },
+      {
+        "name": "interWarehouseConservationAndFrozenBin",
+        "seconds": "0.01",
+        "result": "pass"
+      }
+    ],
+    "cn.opsbridge.TransactionBoundaryTest": [
+      {
+        "name": "changingAreaBlocksOldInboxLinksAndReceipts",
+        "seconds": "0.009",
+        "result": "pass"
+      },
+      {
+        "name": "bothTaskEntryPointsRejectWrongArea",
+        "seconds": "0.004",
+        "result": "pass"
+      },
+      {
+        "name": "bothExternalTargetsRemainEmptyOnRollback",
+        "seconds": "0.005",
+        "result": "pass"
+      },
+      {
+        "name": "selfAcceptanceIsRejectedEvenAfterRoleChange",
+        "seconds": "0.003",
+        "result": "pass"
+      }
+    ]
+  }
+}

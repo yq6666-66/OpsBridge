@@ -1,0 +1,15 @@
+{
+  "build": "v3b",
+  "artifactSha256": "0f2d9669fbd607ac5808138659b0cd5ceead0946b3481d598a832852626f2c83",
+  "port": 18148,
+  "completedAt": "2026-12-24T12:20:19+00:00",
+  "source": "scripts/knowledge_review.py",
+  "at": "2026-12-24T12:20:19.877409+00:00",
+  "ok": true,
+  "scope": "Chromium 自动操作，UTF-8 手册发布、授权原文与停用后清理",
+  "widths": [
+    1366,
+    360
+  ],
+  "manual": "BOOK-98E01336"
+}

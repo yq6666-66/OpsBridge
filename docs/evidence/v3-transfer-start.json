@@ -1,0 +1,20 @@
+{
+  "build": "preview3",
+  "artifactSha256": "90082cf18fcc108cd15dfb0f3ae14faf751bc188083cd45e3b77fa0dcd03fcbf",
+  "at": "2026-12-24T11:55:19.203517+00:00",
+  "scope": "Chromium 浏览器模拟分岗，非现场人员或真机验收",
+  "part": "SP-003",
+  "steps": [
+    "主园仓管申请 3 件",
+    "主管审批，主仓仍为 12 件",
+    "取消发货未扣库存",
+    "主园发出 3 件，主仓 9 件，东园可用 0 件，发货人无签收入口"
+  ],
+  "mobileOverflowPx": {
+    "application": 0
+  },
+  "observations": [
+    "发货库存和单据只显示品名，未显示物料编码"
+  ],
+  "id": 1
+}

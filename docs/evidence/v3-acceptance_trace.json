@@ -1,0 +1,103 @@
+{
+  "at": "2026-12-24T11:59:42.776929+00:00",
+  "disabledAt": "2026-12-24T11:59:43.374449+00:00",
+  "denied": {
+    "actor": "chief2",
+    "requestId": "3c7eefbe-be41-41be-8b11-99dda1cbc0fe",
+    "route": "/api/v1/work-orders/19/actions",
+    "status": 401,
+    "createdAt": "2026-12-24T11:59:43Z"
+  },
+  "order": "WO-20261224-1F3DF0C6",
+  "auditRound": 2,
+  "events": [
+    {
+      "orderId": 19,
+      "actor": "patrol",
+      "action": "人工报修",
+      "note": "密封复核-f7dd6ef4",
+      "createdAt": "2026-12-24T11:59:42Z"
+    },
+    {
+      "orderId": 19,
+      "actor": "chief",
+      "action": "退回补充",
+      "note": "补充位置",
+      "createdAt": "2026-12-24T11:59:43Z"
+    },
+    {
+      "orderId": 19,
+      "actor": "patrol",
+      "action": "重新提交",
+      "note": "轴封",
+      "createdAt": "2026-12-24T11:59:43Z"
+    },
+    {
+      "orderId": 19,
+      "actor": "chief",
+      "action": "审核通过",
+      "note": "信息完整",
+      "createdAt": "2026-12-24T11:59:44Z"
+    },
+    {
+      "orderId": 19,
+      "actor": "chief",
+      "action": "派单",
+      "note": "选择维修员 · tech",
+      "createdAt": "2026-12-24T11:59:44Z"
+    },
+    {
+      "orderId": 19,
+      "actor": "tech",
+      "action": "接单",
+      "note": "确认接单",
+      "createdAt": "2026-12-24T11:59:44Z"
+    },
+    {
+      "orderId": 19,
+      "actor": "tech",
+      "action": "开始维修",
+      "note": "到达现场",
+      "createdAt": "2026-12-24T11:59:45Z"
+    }
+  ],
+  "assignedInbox": [
+    60
+  ],
+  "answers": [
+    {
+      "engine": "本地检索 · 降级",
+      "answer": "循环泵巡视 · 流量不足时，先比对流量计趋势与同组泵读数，核实测量偏差或过滤压差异常的可能性。记录泵号、异常位置、声音及出现时间，核对上次密封检查和交接记录。由负责人安排现场核实。",
+      "sources": [
+        {
+          "id": "OB-M01 §2 · v1",
+          "title": "循环泵巡视",
+          "keys": "水泵 循环泵 流量 供水 渗漏 漏水 密封 异响 轴承",
+          "excerpt": "流量不足时，先比对流量计趋势与同组泵读数，核实测量偏差或过滤压差异常的可能性。记录泵号、异常位置、声音及出现时间，核对上次密封检查和交接记录。由负责人安排现场核实。",
+          "manualId": null,
+          "version": null
+        }
+      ]
+    },
+    {
+      "engine": "本地检索 · 降级",
+      "answer": "循环泵巡视 · 流量不足时，先比对流量计趋势与同组泵读数，核实测量偏差或过滤压差异常的可能性。记录泵号、异常位置、声音及出现时间，核对上次密封检查和交接记录。由负责人安排现场核实。",
+      "sources": [
+        {
+          "id": "OB-M01 §2 · v1",
+          "title": "循环泵巡视",
+          "keys": "水泵 循环泵 流量 供水 渗漏 漏水 密封 异响 轴承",
+          "excerpt": "流量不足时，先比对流量计趋势与同组泵读数，核实测量偏差或过滤压差异常的可能性。记录泵号、异常位置、声音及出现时间，核对上次密封检查和交接记录。由负责人安排现场核实。",
+          "manualId": null,
+          "version": null
+        }
+      ]
+    },
+    {
+      "engine": "本地资料库",
+      "answer": "授权范围内证据不足，请补充设备、故障现象或工单编号。",
+      "sources": []
+    }
+  ],
+  "ok": true
+}

@@ -1,0 +1,29 @@
+{
+  "build": "v3rc",
+  "artifactSha256": "631f9d832335e0b9a756cc2e5d7f8be7daaa13d3734f3c81822ecd0f7ee46ca4",
+  "port": 18141,
+  "completedAt": "2026-12-24T12:08:25+00:00",
+  "source": "scripts/two_tabs.py",
+  "ok": true,
+  "order": "WO-20261224-0EC4…",
+  "category": "停用验证…",
+  "newOptions": [
+    "其他",
+    "机械故障",
+    "电气故障",
+    "管路渗漏",
+    "运行异常"
+  ],
+  "logout": "2026-12-24T12:08:23.163504+00:00",
+  "denied": {
+    "actor": "anonymous",
+    "requestId": "03d470ca…",
+    "route": "/api/v1/work-orders/8/actions",
+    "status": 403,
+    "createdAt": "2026-12-24T12:08:23Z"
+  },
+  "oldMessage": "已办结",
+  "orderStatus": "待派单",
+  "approvalEvents": 1,
+  "openTasks": 1
+}

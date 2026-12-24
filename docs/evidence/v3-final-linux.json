@@ -1,0 +1,161 @@
+{
+  "environment": "Windows, Docker Desktop Linux x86_64, loopback TLS, isolated Compose projects, cached images, host network available, synthetic accounts only",
+  "results": [
+    {
+      "project": "opsbridge_delivery_test_v3",
+      "mode": "offline",
+      "started_utc": "2026-12-24T11:58:02.031232+00:00",
+      "invalid_index_rejected": true,
+      "verify": [
+        "/ verified 200",
+        "/healthz verified 200",
+        "/api/v1/session verified 200"
+      ],
+      "ready_seconds": 108.52,
+      "jar_sha256": "631f9d832335e0b9a756cc2e5d7f8be7daaa13d3734f3c81822ecd0f7ee46ca4",
+      "acceptance": {
+        "six_logins": true,
+        "login_count": 7,
+        "asset_digest_checked": true,
+        "received": 8,
+        "received_amount": 104,
+        "frozen_in_transit": 2,
+        "transit_amount": 26,
+        "transfer_events": 4,
+        "order": "WO-20261224-9BC0FE1F",
+        "task": 1,
+        "issue": "CK-746CBD6C85C74F5EB01D8267C1E76F4A",
+        "balance": 2
+      },
+      "backup_sha256": "16768ae292ab78721a6529058588c805e82c9a4bb4fe2546714fac090369c97b",
+      "invalid_backup_digest_rejected": true,
+      "comparison": {
+        "since": "2026-12-24T12:00:01+00:00",
+        "changed_tables": {},
+        "changed_config": []
+      },
+      "restoration": {
+        "verified_at": "2026-12-24T12:00:38+00:00",
+        "backup_start": "2026-12-24T12:00:01+00:00",
+        "verified_tables": 58,
+        "orders": 1,
+        "stock_rows_and_units": [
+          1,
+          2
+        ],
+        "mismatched_import_files": 0,
+        "mismatched_inventory": 0,
+        "two_warehouse_valuation_checked": true,
+        "east_warehouse_checked": true,
+        "additional_mismatches": {
+          "east_bin_without_book": 0,
+          "transit_totals": 0,
+          "transit_vouchers": 0,
+          "purchase_totals": 0,
+          "purchase_vouchers": 0,
+          "asset_digest": 0,
+          "employee_post": 0,
+          "deployment_history": 0,
+          "knowledge_revision": 0,
+          "work_policy": 0,
+          "alarm_pair_links": 0,
+          "missing_receipt": 0
+        },
+        "transit_units": 2,
+        "transit_amount": "26.00",
+        "frozen_within_transit": 2,
+        "east_units": 8,
+        "east_amount": "104.00",
+        "restore_check_seconds": 35.49
+      },
+      "tables": 58,
+      "total_seconds": 161.94
+    },
+    {
+      "project": "opsbridge_delivery_test_v3_replay",
+      "mode": "replay",
+      "started_utc": "2026-12-24T12:00:54.298531+00:00",
+      "verify": [
+        "/ verified 200",
+        "/healthz verified 200",
+        "/api/v1/session verified 200"
+      ],
+      "ready_seconds": 77.65,
+      "jar_sha256": "631f9d832335e0b9a756cc2e5d7f8be7daaa13d3734f3c81822ecd0f7ee46ca4",
+      "acceptance": {
+        "six_logins": true,
+        "login_count": 7,
+        "asset_digest_checked": true,
+        "received": 8,
+        "received_amount": 104,
+        "frozen_in_transit": 2,
+        "transit_amount": 26,
+        "transfer_events": 4,
+        "order": "WO-20261224-9BC0FE1F",
+        "task": 1,
+        "issue": "CK-746CBD6C85C74F5EB01D8267C1E76F4A",
+        "balance": 2
+      },
+      "total_seconds": 84.12
+    },
+    {
+      "project": "opsbridge_delivery_test_v3",
+      "mode": "return-to-source",
+      "started_utc": "2026-12-24T12:02:18.582849+00:00",
+      "comparison": {
+        "since": "2026-12-24T12:00:01+00:00",
+        "changed_tables": {},
+        "changed_config": []
+      },
+      "verify": [
+        "/ verified 200",
+        "/healthz verified 200",
+        "/api/v1/session verified 200"
+      ],
+      "ready_seconds": 31.01,
+      "jar_sha256": "631f9d832335e0b9a756cc2e5d7f8be7daaa13d3734f3c81822ecd0f7ee46ca4",
+      "acceptance": {
+        "six_logins": true,
+        "login_count": 7,
+        "asset_digest_checked": true,
+        "received": 8,
+        "received_amount": 104,
+        "frozen_in_transit": 2,
+        "transit_amount": 26,
+        "transfer_events": 4,
+        "order": "WO-20261224-9BC0FE1F",
+        "task": 1,
+        "issue": "CK-746CBD6C85C74F5EB01D8267C1E76F4A",
+        "balance": 2
+      },
+      "total_seconds": 35.19
+    },
+    {
+      "project": "opsbridge_delivery_test_v3_online",
+      "mode": "online",
+      "started_utc": "2026-12-24T12:02:54.062483+00:00",
+      "verify": [
+        "/ verified 200",
+        "/healthz verified 200",
+        "/api/v1/session verified 200"
+      ],
+      "ready_seconds": 57.82,
+      "jar_sha256": "631f9d832335e0b9a756cc2e5d7f8be7daaa13d3734f3c81822ecd0f7ee46ca4",
+      "acceptance": {
+        "six_logins": true,
+        "login_count": 7,
+        "asset_digest_checked": true,
+        "received": 8,
+        "received_amount": 104,
+        "frozen_in_transit": 2,
+        "transit_amount": 26,
+        "transfer_events": 4,
+        "order": "WO-20261224-B0358AA9",
+        "task": 1,
+        "issue": "CK-6F35D05F60D740E385A40FDDEC3BF916",
+        "balance": 2
+      },
+      "total_seconds": 66.14
+    }
+  ]
+}

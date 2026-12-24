@@ -1,0 +1,39 @@
+{
+  "build": "v3rc",
+  "artifactSha256": "631f9d832335e0b9a756cc2e5d7f8be7daaa13d3734f3c81822ecd0f7ee46ca4",
+  "at": "2026-12-24T11:58:23.657726+00:00",
+  "scope": "Chromium 浏览器模拟分岗，非现场人员或真机验收",
+  "part": "SP-003",
+  "steps": [
+    "主园仓管申请 3 件",
+    "主管审批，主仓仍为 12 件",
+    "取消发货未扣库存",
+    "主园发出 3 件，主仓 9 件，东园可用 0 件，发货人无签收入口",
+    "从发货页面切换东园仓管",
+    "超收 1 件被拦截",
+    "少收未填原因被拦截",
+    "360 像素宽度完成短收",
+    "东园可用 2 件，冻结 1 件，办理记录 4 条，无金额展示",
+    "东园补收最后 1 件"
+  ],
+  "mobileOverflowPx": {
+    "application": 0,
+    "difference": 0,
+    "received": 0
+  },
+  "observations": [],
+  "id": 1,
+  "mobileActionPosition": "static",
+  "actions": [
+    "申请",
+    "批准",
+    "发货",
+    "签收",
+    "补收"
+  ],
+  "source": 9,
+  "target": 3,
+  "status": "已签收",
+  "flowCompleted": true,
+  "ok": true
+}

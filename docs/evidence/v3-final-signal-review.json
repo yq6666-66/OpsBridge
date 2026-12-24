@@ -1,0 +1,285 @@
+{
+  "method": "历史序列，恢复后实等。Chromium 主管 1920×1080，巡检员 360×800",
+  "start": 1798113675681,
+  "stoppedSeconds": 121.0,
+  "points": [
+    {
+      "case": "T19-01",
+      "code": "RT-9BA3B0-1",
+      "device": "P-01",
+      "metric": "流量",
+      "unit": "m³/h",
+      "low": 40,
+      "high": 70,
+      "values": [
+        55.0,
+        38,
+        38,
+        38,
+        38,
+        55.0,
+        55.0,
+        55.0
+      ]
+    },
+    {
+      "case": "T19-02",
+      "code": "RT-9BA3B0-2",
+      "device": "T-02",
+      "metric": "水温",
+      "unit": "℃",
+      "low": 22,
+      "high": 26,
+      "values": [
+        24.0,
+        27,
+        27,
+        27,
+        27,
+        24.0,
+        24.0,
+        24.0
+      ]
+    },
+    {
+      "case": "T19-03",
+      "code": "RT-9BA3B0-3",
+      "device": "A-03",
+      "metric": "溶解氧",
+      "unit": "mg/L",
+      "low": 6,
+      "high": 12,
+      "values": [
+        9.0,
+        4,
+        4,
+        4,
+        4,
+        9.0,
+        9.0,
+        9.0
+      ]
+    },
+    {
+      "case": "T19-04",
+      "code": "RT-9BA3B0-4",
+      "device": "F-04",
+      "metric": "压差",
+      "unit": "kPa",
+      "low": 0,
+      "high": 40,
+      "values": [
+        20.0,
+        45,
+        45,
+        45,
+        45,
+        20.0,
+        20.0,
+        20.0
+      ]
+    },
+    {
+      "case": "T19-05",
+      "code": "RT-9BA3B0-5",
+      "device": "L-05",
+      "metric": "水位",
+      "unit": "cm",
+      "low": 100,
+      "high": 160,
+      "values": [
+        130.0,
+        90,
+        90,
+        90,
+        90,
+        130.0,
+        130.0,
+        130.0
+      ]
+    },
+    {
+      "case": "T19-06",
+      "code": "RT-9BA3B0-6",
+      "device": "E-06",
+      "metric": "电流",
+      "unit": "A",
+      "low": 0,
+      "high": 15,
+      "values": [
+        7.5,
+        18,
+        18,
+        18,
+        18,
+        7.5,
+        7.5,
+        7.5
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "state": "告警",
+      "serverMs": 1798114107441,
+      "rows": [
+        {
+          "code": "RT-9BA3B0-1",
+          "screen": "流量\nRT-9BA3B0-1 · P-01 · A区\n55 m³/h\n告警",
+          "detail": "RT-9BA3B0-1 · 流量 告警",
+          "reading": "55 m³/h",
+          "alarm": 1,
+          "restored": null
+        },
+        {
+          "code": "RT-9BA3B0-2",
+          "screen": "水温\nRT-9BA3B0-2 · T-02 · A区\n24 ℃\n告警",
+          "detail": "RT-9BA3B0-2 · 水温 告警",
+          "reading": "24 ℃",
+          "alarm": 2,
+          "restored": null
+        },
+        {
+          "code": "RT-9BA3B0-3",
+          "screen": "溶解氧\nRT-9BA3B0-3 · A-03 · B区\n9 mg/L\n告警",
+          "detail": "RT-9BA3B0-3 · 溶解氧 告警",
+          "reading": "9 mg/L",
+          "alarm": 4,
+          "restored": null
+        },
+        {
+          "code": "RT-9BA3B0-4",
+          "screen": "压差\nRT-9BA3B0-4 · F-04 · 设备间\n20 kPa\n告警",
+          "detail": "RT-9BA3B0-4 · 压差 告警",
+          "reading": "20 kPa",
+          "alarm": 5,
+          "restored": null
+        },
+        {
+          "code": "RT-9BA3B0-5",
+          "screen": "水位\nRT-9BA3B0-5 · L-05 · B区\n130 cm\n告警",
+          "detail": "RT-9BA3B0-5 · 水位 告警",
+          "reading": "130 cm",
+          "alarm": 7,
+          "restored": null
+        },
+        {
+          "code": "RT-9BA3B0-6",
+          "screen": "电流\nRT-9BA3B0-6 · E-06 · 设备间\n7.5 A\n告警",
+          "detail": "RT-9BA3B0-6 · 电流 告警",
+          "reading": "7.5 A",
+          "alarm": 9,
+          "restored": null
+        }
+      ]
+    },
+    {
+      "state": "正常",
+      "serverMs": 1798114109855,
+      "rows": [
+        {
+          "code": "RT-9BA3B0-1",
+          "screen": "流量\nRT-9BA3B0-1 · P-01 · A区\n55 m³/h\n正常",
+          "detail": "RT-9BA3B0-1 · 流量 正常",
+          "reading": "55 m³/h",
+          "alarm": 1,
+          "restored": 1798114095681
+        },
+        {
+          "code": "RT-9BA3B0-2",
+          "screen": "水温\nRT-9BA3B0-2 · T-02 · A区\n24 ℃\n正常",
+          "detail": "RT-9BA3B0-2 · 水温 正常",
+          "reading": "24 ℃",
+          "alarm": 2,
+          "restored": 1798114095681
+        },
+        {
+          "code": "RT-9BA3B0-3",
+          "screen": "溶解氧\nRT-9BA3B0-3 · A-03 · B区\n9 mg/L\n正常",
+          "detail": "RT-9BA3B0-3 · 溶解氧 正常",
+          "reading": "9 mg/L",
+          "alarm": 4,
+          "restored": 1798114095681
+        },
+        {
+          "code": "RT-9BA3B0-4",
+          "screen": "压差\nRT-9BA3B0-4 · F-04 · 设备间\n20 kPa\n正常",
+          "detail": "RT-9BA3B0-4 · 压差 正常",
+          "reading": "20 kPa",
+          "alarm": 5,
+          "restored": 1798114095681
+        },
+        {
+          "code": "RT-9BA3B0-5",
+          "screen": "水位\nRT-9BA3B0-5 · L-05 · B区\n130 cm\n正常",
+          "detail": "RT-9BA3B0-5 · 水位 正常",
+          "reading": "130 cm",
+          "alarm": 7,
+          "restored": 1798114095681
+        },
+        {
+          "code": "RT-9BA3B0-6",
+          "screen": "电流\nRT-9BA3B0-6 · E-06 · 设备间\n7.5 A\n正常",
+          "detail": "RT-9BA3B0-6 · 电流 正常",
+          "reading": "7.5 A",
+          "alarm": 9,
+          "restored": 1798114095681
+        }
+      ]
+    },
+    {
+      "state": "断报",
+      "serverMs": 1798114230907,
+      "rows": [
+        {
+          "code": "RT-9BA3B0-1",
+          "screen": "流量\nRT-9BA3B0-1 · P-01 · A区\n55 m³/h\n断报",
+          "detail": "RT-9BA3B0-1 · 流量 断报",
+          "reading": "55 m³/h",
+          "alarm": 1,
+          "restored": 1798114095681
+        },
+        {
+          "code": "RT-9BA3B0-2",
+          "screen": "水温\nRT-9BA3B0-2 · T-02 · A区\n24 ℃\n断报",
+          "detail": "RT-9BA3B0-2 · 水温 断报",
+          "reading": "24 ℃",
+          "alarm": 2,
+          "restored": 1798114095681
+        },
+        {
+          "code": "RT-9BA3B0-3",
+          "screen": "溶解氧\nRT-9BA3B0-3 · A-03 · B区\n9 mg/L\n断报",
+          "detail": "RT-9BA3B0-3 · 溶解氧 断报",
+          "reading": "9 mg/L",
+          "alarm": 4,
+          "restored": 1798114095681
+        },
+        {
+          "code": "RT-9BA3B0-4",
+          "screen": "压差\nRT-9BA3B0-4 · F-04 · 设备间\n20 kPa\n断报",
+          "detail": "RT-9BA3B0-4 · 压差 断报",
+          "reading": "20 kPa",
+          "alarm": 5,
+          "restored": 1798114095681
+        },
+        {
+          "code": "RT-9BA3B0-5",
+          "screen": "水位\nRT-9BA3B0-5 · L-05 · B区\n130 cm\n断报",
+          "detail": "RT-9BA3B0-5 · 水位 断报",
+          "reading": "130 cm",
+          "alarm": 7,
+          "restored": 1798114095681
+        },
+        {
+          "code": "RT-9BA3B0-6",
+          "screen": "电流\nRT-9BA3B0-6 · E-06 · 设备间\n7.5 A\n断报",
+          "detail": "RT-9BA3B0-6 · 电流 断报",
+          "reading": "7.5 A",
+          "alarm": 9,
+          "restored": 1798114095681
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "build": "v3b",
+  "artifactSha256": "0f2d9669fbd607ac5808138659b0cd5ceead0946b3481d598a832852626f2c83",
+  "port": 18148,
+  "completedAt": "2026-12-24T12:20:23+00:00",
+  "source": "Playwright 追加复测，步骤见 D08-v3b-ui.md",
+  "api": [
+    "2024-02-29",
+    "2027-01-01"
+  ],
+  "observations": [
+    {
+      "zone": "Asia/Shanghai",
+      "viewport": [
+        1440,
+        900
+      ],
+      "dates": [
+        "2024-02-29",
+        "2027-01-01"
+      ],
+      "overflow": 0
+    },
+    {
+      "zone": "Asia/Shanghai",
+      "viewport": [
+        360,
+        800
+      ],
+      "dates": [
+        "2024-02-29",
+        "2027-01-01"
+      ],
+      "overflow": 0
+    },
+    {
+      "zone": "UTC",
+      "viewport": [
+        1440,
+        900
+      ],
+      "dates": [
+        "2024-02-29",
+        "2027-01-01"
+      ],
+      "overflow": 0
+    },
+    {
+      "zone": "UTC",
+      "viewport": [
+        360,
+        800
+      ],
+      "dates": [
+        "2024-02-29",
+        "2027-01-01"
+      ],
+      "overflow": 0
+    },
+    {
+      "zone": "America/Los_Angeles",
+      "viewport": [
+        1440,
+        900
+      ],
+      "dates": [
+        "2024-02-29",
+        "2027-01-01"
+      ],
+      "overflow": 0
+    },
+    {
+      "zone": "America/Los_Angeles",
+      "viewport": [
+        360,
+        800
+      ],
+      "dates": [
+        "2024-02-29",
+        "2027-01-01"
+      ],
+      "overflow": 0
+    }
+  ]
+}

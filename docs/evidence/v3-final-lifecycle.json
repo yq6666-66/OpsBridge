@@ -1,0 +1,85 @@
+{
+  "ok": true,
+  "day": "2026-12-24",
+  "code": "PM-2d4ae305",
+  "inactiveOrders": 0,
+  "afterTwoRuns": 1,
+  "nextDue": "2027-01-23",
+  "reminder": {
+    "id": 23,
+    "title": "保养审核 · PM-28293e41-ab1",
+    "orderId": 11,
+    "seen": false,
+    "done": false,
+    "createdAt": "2026-12-24T12:14:31Z"
+  },
+  "pm": {
+    "id": 11,
+    "no": "PM-28293e41-ab1",
+    "status": "已验收",
+    "deviceCode": "PM-2d4ae305",
+    "orderType": "MAINT"
+  },
+  "fault": {
+    "id": 12,
+    "no": "WO-20261224-03819F3B",
+    "status": "已验收",
+    "deviceCode": "PM-2d4ae305",
+    "orderType": "FAULT"
+  },
+  "history": [
+    {
+      "subject": "PM-2d4ae305",
+      "after_value": "已报废",
+      "actor": "chief",
+      "changed_at": "2026-12-24T12:14:34Z"
+    },
+    {
+      "subject": "PM-2d4ae305",
+      "after_value": "已启用",
+      "actor": "chief",
+      "changed_at": "2026-12-24T12:14:31Z"
+    },
+    {
+      "subject": "PM-2d4ae305",
+      "after_value": "已停用",
+      "actor": "chief",
+      "changed_at": "2026-12-24T12:14:31Z"
+    },
+    {
+      "subject": "PM-2d4ae305",
+      "after_value": "2026-12-24 每 30 天",
+      "actor": "chief",
+      "changed_at": "2026-12-24T12:14:31Z"
+    },
+    {
+      "subject": "PM-2d4ae305",
+      "after_value": "已启用",
+      "actor": "chief",
+      "changed_at": "2026-12-24T12:14:31Z"
+    },
+    {
+      "subject": "PM-2d4ae305",
+      "after_value": "待启用",
+      "actor": "chief",
+      "changed_at": "2026-12-24T12:14:31Z"
+    }
+  ],
+  "rejectedOpenRetirement": 409,
+  "rejectedAfterRetirement": [
+    409,
+    409,
+    409
+  ],
+  "finalOrders": 2,
+  "maintenanceOnly": {
+    "code": "PM-EAST-be1789",
+    "area": "EAST/B区",
+    "order": "PM-6b563890-8fc",
+    "beforeRate": null,
+    "devices": 1,
+    "failures": 0,
+    "faultRate": 0.0,
+    "created": 0
+  }
+}
